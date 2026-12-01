@@ -1,0 +1,23 @@
+# Data and generated artefacts (root data folder only, not src/data)
+/data/
+models/*.cbm
+models/*.pkl
+models/*.joblib
+mlflow.db
+mlruns/
+mlartifacts/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.ipynb_checkpoints/
+.pytest_cache/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Methodological figure</title>
+<style>
+  :root{
+    --ink:#1d2526; --muted:#5d6869;
+    --ours-b:#2f7d6a; --ours-bg:#e9f4f0;
+    --ext-b:#8b9196; --ext-bg:#f2f3f4;
+    --data-b:#4a6fa5; --data-bg:#eaf0f9;
+    --out-b:#b5782b; --out-bg:#fcf2e4;
+    --secA:#f4f7fb; --secA-b:#c9d6e6;
+    --secB:#f2f8f5; --secB-b:#bcd8cd;
+    --secC:#fdf8ee; --secC-b:#e6cf9f;
+    --arrow:#4b5556; --deploy:#2f7d6a;
+  }
+  @page{size:1600px 1430px;margin:0}
+  @media print{ .sec, .box, .gridA, .gridB, .gridC{break-inside:avoid} }
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;background:#fff}
+  body{font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:var(--ink);width:1600px}
+  #fig{position:relative;padding:22px 26px 24px}
+  h1{font-size:25px;margin:0 0 4px;font-weight:700;letter-spacing:-.2px}
+  .sub{font-size:13px;color:var(--muted);margin:0}
+  .head{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+  .head .legend{justify-content:flex-start}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--muted);white-space:nowrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:20px;height:13px;border-radius:3px;border:1.5px solid}
+  .sw.ours{border-color:var(--ours-b);background:var(--ours-bg)}
+  .sw.ext{border:1.5px dashed var(--ext-b);background:var(--ext-bg)}
+  .sw.data{border-color:var(--data-b);background:var(--data-bg)}
+  .sw.out{border-color:var(--out-b);background:var(--out-bg)}
+
+  .sec{border:1.5px solid;border-radius:12px;padding:12px 16px 16px;margin-bottom:22px;position:relative}
+  .sec:last-child{margin-bottom:0}
+  .sec h2{font-size:16px;margin:0 0 12px;font-weight:700}
+  .A{background:var(--secA);border-color:var(--secA-b)} .A h2{color:#2c5282}
+  .B{background:var(--secB);border-color:var(--secB-b)} .B h2{color:#23705d}
+  .C{background:var(--secC);border-color:var(--secC-b)} .C h2{color:#8a5a12}
+
+  .gridA{display:grid;grid-template-columns:repeat(5,1fr);column-gap:44px;row-gap:24px}
+  .gridB{display:grid;grid-template-columns:1fr 1fr 1fr 1.05fr 0.95fr 1.15fr;column-gap:40px;row-gap:12px}
+  .gridC{display:grid;grid-template-columns:1fr 1fr 2.1fr;column-gap:22px}
+
+  .box{border:1.5px solid;border-radius:8px;padding:8px 11px 9px;font-size:12.3px;line-height:1.38;position:relative;z-index:2}
+  .box b.t{display:flex;align-items:center;gap:7px;font-size:13.4px;margin-bottom:3px}
+  .n{display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#2c5282;color:#fff;font-size:11px;font-weight:700;flex:none}
+  .ours{border-color:var(--ours-b);background:var(--ours-bg)}
+  .ours .n{background:var(--ours-b)}
+  .ext{border-style:dashed;border-color:var(--ext-b);background:var(--ext-bg)}
+  .data{border-color:var(--data-b);background:var(--data-bg)}
+  .data .n{background:var(--data-b)}
+  .out{border-color:var(--out-b);background:var(--out-bg)}
+  .plain{border-color:#9aa5a6;background:#fff}
+  .box ul{margin:2px 0 0;padding-left:15px}
+  .box li{margin:1px 0}
+  .ref{color:var(--muted);font-style:italic}
+  .em{font-weight:600}
+  .pills{display:flex;gap:6px;margin-top:8px}
+  .pill{font-size:10.5px;font-weight:700;color:#fff;border-radius:999px;padding:3px 10px;letter-spacing:.4px}
+  .p-h{background:#b3261e}.p-m{background:#b0700a}.p-l{background:#2e7d4f}
+
+  /* placement A */
+  #a1{grid-column:1;grid-row:1}#a2{grid-column:2;grid-row:1}#a3{grid-column:3;grid-row:1}#a4{grid-column:4;grid-row:1}#a5{grid-column:5;grid-row:1}
+  #a6{grid-column:1;grid-row:2}#a7{grid-column:2;grid-row:2}#a8{grid-column:3;grid-row:2}#a9{grid-column:4;grid-row:2}#a13{grid-column:5;grid-row:2}
+  #a10{grid-column:1;grid-row:3}#a11{grid-column:2;grid-row:3}#a12{grid-column:3;grid-row:3}
+  /* placement B */
+  #bCall{grid-column:1;grid-row:1}#bWhisper{grid-column:2;grid-row:1}#bExtract{grid-column:3;grid-row:1}
+  #bEcall{grid-column:1;grid-row:2}
+  #bLoc{grid-column:1;grid-row:3}#bNear{grid-column:2;grid-row:3}
+  #bTime{grid-column:1;grid-row:4}#bSun{grid-column:2;grid-row:4}
+  #bAsm{grid-column:4;grid-row:1/5}#bModel{grid-column:5;grid-row:1/5}
+  #bProto{grid-column:6;grid-row:1}#bDisp{grid-column:6;grid-row:2/5}
+  #bDel{grid-column:1/7;grid-row:5;margin-top:6px}
+  #bAsm,#bModel,#bDisp{display:flex;flex-direction:column}
+
+  #wires{position:absolute;left:0;top:0;pointer-events:none;z-index:1;overflow:visible}
+  .lbl{font-size:11px;font-weight:600;fill:var(--deploy)}
+  .lbl-g{font-size:10.5px;font-weight:600;fill:#4b5556}
+</style>
+</head>
+<body>
+<div id="fig">
+  <div class="head">
+    <div>
+      <h1>Early Road Crash Severity Prediction for Emergency Ambulance Dispatch Prioritisation</h1>
+      <p class="sub">Methodological figure: system architecture, workflow and analytical approach &nbsp;|&nbsp; Team: Keneskhan Alkhaidar, Sagynbek Alinur, Jaitabar Aktumar</p>
+    </div>
+    <div class="legend">
+      <span><i class="sw ours"></i>trained / built by us</span>
+      <span><i class="sw ext"></i>pre-trained / external tool</span>
+      <span><i class="sw data"></i>data source / input</span>
+      <span><i class="sw out"></i>output to the user</span>
+    </div>
+  </div>
+
+  <!-- ============ A ============ -->
+  <section class="sec A" id="secA">
+    <h2>A. OFFLINE: data preparation, model training and validation</h2>
+    <div class="gridA">
+      <div class="box data" id="a1"><b class="t"><span class="n">1</span>STATS19 (UK DfT)</b>
+        5 latest years, ~500k collisions, Open Government Licence<br>3 linked tables: collision, vehicle, casualty + Data Guide</div>
+      <div class="box ours" id="a2"><b class="t"><span class="n">2</span>Preparation</b>
+        Decode codes; -1 stays as 'unknown'<br>Group vehicle types; aggregate to 1 row per collision<br>Target: KSI (Fatal+Serious) = 1 vs Slight = 0; Parquet</div>
+      <div class="box ours" id="a3"><b class="t"><span class="n">3</span>Leakage guard</b>
+        Drop post-crash fields: casualty counts, police attended, severity<br>No driver age/sex; automated leakage test</div>
+      <div class="box ours" id="a4"><b class="t"><span class="n">4</span>Two feature sets</b>
+        <span class="em">At-call (deployed):</span> caller facts, time, light, weather; road features from the <span class="em">nearby-collision lookup</span>, same as in serving<br>
+        <span class="em">Full-report (upper bound):</span> + manoeuvre, impact point, skidding, objects hit, vehicle age</div>
+      <div class="box ours" id="a5"><b class="t"><span class="n">5</span>Split by year</b>
+        Train: 3 yrs<br>Validation: 1 yr (tuning, calibration)<br>Test: latest yr, opened once<br>Lookup uses earlier years only and excludes the collision itself</div>
+
+      <div class="box ours" id="a6"><b class="t"><span class="n">6</span>Baselines</b>
+        Rule: High if pedestrian, motorcycle or speed limit &ge; 60 mph<br>Logistic Regression (one-hot)</div>
+      <div class="box ours" id="a7"><b class="t"><span class="n">7</span>CatBoost (main model)</b>
+        Native categoricals and missing values<br>Class weights, Optuna tuning<br>Random hiding of caller facts at train time (robustness)</div>
+      <div class="box ours" id="a8"><b class="t"><span class="n">8</span>Calibration + priority thresholds</b>
+        Isotonic calibration on validation<br>High: threshold catching 85&ndash;90% of KSI; Low: below a low-risk cut-off; Medium: in between</div>
+      <div class="box ours" id="a9"><b class="t"><span class="n">9</span>Explainability</b>
+        SHAP: top-3 factors per prediction<br>Police-force / recording-system feature never shown</div>
+      <div class="box ext" id="a13"><b class="t"><span class="n" style="background:#6b7378">13</span>MLflow tracking</b>
+        Logs every run of blocks 6&ndash;8 and 11: parameters, metrics, plots, model<br>Run ID = model version used by the API</div>
+
+      <div class="box ours" id="a10"><b class="t"><span class="n">10</span>Synthetic call transcripts</b>
+        Several thousand templated English texts built from training-year records; varied wording, some facts omitted</div>
+      <div class="box ours" id="a11"><b class="t"><span class="n">11</span>Fact-extraction model</b>
+        Keyword baseline vs TF-IDF + Logistic Regression (multi-label: yes / no / not mentioned)</div>
+      <div class="box data" id="a12"><b class="t"><span class="n">12</span>Test audio (test-year records)</b>
+        ~300 TTS calls + 30&ndash;50 volunteer recordings; road noise from ESC-50 / UrbanSound8K<br><span class="ref">&rarr; used in C: WER, field F1, full-chain test</span></div>
+    </div>
+  </section>
+
+  <!-- ============ B ============ -->
+  <section class="sec B" id="secB">
+    <h2>B. ONLINE: serving pipeline (voice &rarr; priority in seconds)</h2>
+    <div class="gridB">
+      <div class="box data" id="bCall"><b class="t">Emergency call</b>Audio (English)<br><span class="ref">/predict/call</span></div>
+      <div class="box ext" id="bWhisper"><b class="t">Whisper (STT)</b>Speech &rarr; transcript</div>
+      <div class="box ours" id="bExtract"><b class="t">Fact extractor</b>Vehicles, motorcycle, bicycle, bus, HGV, pedestrian (or 'not mentioned')</div>
+
+      <div class="box data" id="bEcall"><b class="t">eCall / structured data</b>Facts already as JSON<br><span class="ref">/predict/structured, skips speech</span></div>
+
+      <div class="box data" id="bLoc"><b class="t">Location</b>Latitude / longitude</div>
+      <div class="box ours" id="bNear"><b class="t">Nearby past collisions</b>STATS19 crashes within ~100&ndash;200 m, <span class="em">past years only</span>: road type, speed limit, urban/rural, lighting</div>
+
+      <div class="box data" id="bTime"><b class="t">Time</b>Date and time of call</div>
+      <div class="box ext" id="bSun"><b class="t">Sun + weather</b>Sunrise/sunset calc; Open-Meteo: weather, road surface</div>
+
+      <div class="box ours" id="bAsm"><b class="t">Feature assembly</b>
+        Caller facts<br>Road features<br>Light and weather<br>Hour, weekday<br>Missing &rarr; 'unknown'<br>= at-call feature vector</div>
+      <div class="box ours" id="bModel"><b class="t">CatBoost + calibration</b>
+        Trained model from block A<br>Output: calibrated probability of KSI (0&ndash;1)<br>&rarr; priority via thresholds (block 8)<br>&rarr; top-3 SHAP factors</div>
+
+      <div class="box data" id="bProto"><b class="t">Dispatch protocol</b>Category from MPDS / NHS Pathways</div>
+      <div class="box out" id="bDisp"><b class="t">Dispatcher screen</b>
+        Priority: High / Medium / Low<br>Top-3 SHAP factors<br>Transcript + extracted facts<br>
+        <span class="em">Escalate-only rule:</span> the model can raise the protocol category, never lower it<br>Dispatcher decides
+        <div class="pills"><span class="pill p-h">HIGH</span><span class="pill p-m">MED</span><span class="pill p-l">LOW</span></div></div>
+
+      <div class="box plain" id="bDel"><b class="t">Delivery</b>
+        FastAPI REST (/predict/call, /predict/structured, /health, /model/info) in Docker &rarr; PostgreSQL log of every prediction (transcript, facts, probability, priority, model version = MLflow run ID) &rarr; demo page</div>
+    </div>
+  </section>
+
+  <!-- ============ C ============ -->
+  <section class="sec C" id="secC">
+    <h2>C. EVALUATION on the held-out test year</h2>
+    <div class="gridC">
+      <div class="box ours" id="c1"><b class="t">Severity model</b>
+        PR-AUC, ROC-AUC<br>Recall of KSI in High + share of calls flagged High<br>Brier score + calibration curve</div>
+      <div class="box ours" id="c2"><b class="t">Audio and extraction</b>
+        WER of Whisper (clean vs noisy)<br>Per-field F1 of fact extractor<br><span class="ref">on test audio from block 12</span></div>
+      <div class="box ours" id="c3"><b class="t">Experiments</b>
+        1) Full-report vs at-call model: cost of predicting early<br>
+        2) Police-recorded vs lookup-derived road features: cost of automatic features at serving time<br>
+        3) Perfect facts vs facts from audio (clean / noisy)<br>
+        4) Caller facts hidden at random: robustness<br>
+        5) Model trained only on CRASH-recorded collisions: effect of recording system<br>
+        Baselines: rule vs Logistic Regression vs CatBoost. Severity model uses only real STATS19 outcomes.</div>
+    </div>
+  </section>
+
+  <svg id="wires"></svg>
+</div>
+
+<script>
+(function(){
+  const fig = document.getElementById('fig');
+  const svg = document.getElementById('wires');
+  const NS = 'http://www.w3.org/2000/svg';
+  const W = fig.scrollWidth, H = fig.scrollHeight;
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  const fr = fig.getBoundingClientRect();
+  const R = id => { const r = document.getElementById(id).getBoundingClientRect();
+    return {l:r.left-fr.left, r:r.right-fr.left, t:r.top-fr.top, b:r.bottom-fr.top,
+            cx:(r.left+r.right)/2-fr.left, cy:(r.top+r.bottom)/2-fr.top}; };
+
+  const defs = document.createElementNS(NS,'defs');
+  defs.innerHTML = `
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5556"/></marker>
+    <marker id="ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f7d6a"/></marker>`;
+  svg.appendChild(defs);
+
+  function path(pts, dashed){
+    const p = document.createElementNS(NS,'path');
+    p.setAttribute('d', 'M' + pts.map(q=>q.join(',')).join(' L'));
+    p.setAttribute('fill','none');
+    p.setAttribute('stroke', dashed ? '#2f7d6a' : '#4b5556');
+    p.setAttribute('stroke-width', dashed ? 1.6 : 1.8);
+    if (dashed) p.setAttribute('stroke-dasharray','6 5');
+    p.setAttribute('marker-end', dashed ? 'url(#ahg)' : 'url(#ah)');
+    svg.appendChild(p);
+  }
+  function label(x,y,text,cls,anchor){
+    const t = document.createElementNS(NS,'text');
+    t.setAttribute('x',x); t.setAttribute('y',y);
+    t.setAttribute('class',cls||'lbl');
+    if (anchor) t.setAttribute('text-anchor',anchor);
+    t.textContent = text; svg.appendChild(t);
+  }
+  // horizontal arrow at the source's vertical centre
+  function h(a,b){ const A=R(a),B=R(b); path([[A.r+2,A.cy],[B.l-3,A.cy]]); }
+  // horizontal arrow at a given y between two boxes
+  function hy(a,b,y){ const A=R(a),B=R(b); path([[A.r+2,y],[B.l-3,y]]); }
+
+  // Section A chains
+  h('a1','a2'); h('a2','a3'); h('a3','a4'); h('a4','a5');
+  { const A=R('a5'), B=R('a6'); const g=(A.b+B.t)/2;
+    path([[A.cx,A.b+2],[A.cx,g],[B.cx,g],[B.cx,B.t-3]]); }
+  h('a6','a7'); h('a7','a8'); h('a8','a9');
+  h('a10','a11');
+
+  // Section B
+  h('bCall','bWhisper'); h('bWhisper','bExtract'); h('bExtract','bAsm');
+  h('bEcall','bAsm');
+  h('bLoc','bNear'); h('bNear','bAsm');
+  h('bTime','bSun'); h('bSun','bAsm');
+  { const A=R('bAsm'),B=R('bModel'); const y=(A.t+A.b)/2; path([[A.r+2,y],[B.l-3,y]]); }
+  { const A=R('bModel'),B=R('bDisp'); const y=(B.t+B.b)/2; path([[A.r+2,y],[B.l-3,y]]); }
+  { const A=R('bProto'),B=R('bDisp'); path([[A.cx,A.b+2],[A.cx,B.t-3]]); }
+
+  // Deploy connectors A -> B
+  const secA=R('secA'), secB=R('secB');
+  const gap=(secA.b+secB.t)/2;
+  { const A=R('a11'), B=R('bExtract');
+    path([[A.cx,A.b+2],[A.cx,gap],[B.cx,gap],[B.cx,B.t-3]], true);
+    label(A.cx+8, gap-6, 'deploy extractor'); }
+  { const A=R('a9'), B=R('bModel'); const g2=gap+0;
+    path([[A.cx,A.b+2],[A.cx,g2],[B.cx,g2],[B.cx,B.t-3]], true);
+    label(A.cx+8, R('a10').cy, 'deploy trained severity model'); }
+
+  // fit the PDF page to the figure
+  document.body.setAttribute('data-h', H);
+})();
+</script>
+</body>
+</html>
