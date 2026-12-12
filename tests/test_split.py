@@ -40,3 +40,16 @@ def test_high_threshold_reaches_target_recall():
     p = rng.random(1000)
     t = high_threshold_for_recall(y, p, 0.85)
     assert high_band(y, p >= t)["recall_high"] >= 0.85
+
+
+def test_hide_caller_facts_only_touches_caller_fields():
+    from src.features.masking import hide_caller_facts
+    from src.schema import CALLER_FIELDS, UNKNOWN
+
+    X, _ = get_xy(pd.concat([_toy()] * 200, ignore_index=True))
+    hidden = hide_caller_facts(X, rate=0.5, seed=0)
+    for col in X.columns:
+        if col in CALLER_FIELDS:
+            assert 0.3 < (hidden[col] == UNKNOWN).mean() < 0.7
+        else:
+            assert hidden[col].equals(X[col])

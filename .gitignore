@@ -3,6 +3,8 @@
 models/*.cbm
 models/*.pkl
 models/*.joblib
+models/*.json
+catboost_info/
 mlflow.db
 mlruns/
 mlartifacts/
