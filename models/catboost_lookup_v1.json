@@ -1,0 +1,62 @@
+{
+  "model_file": "catboost_lookup_v1.cbm",
+  "mlflow_run_id": "6eac564a3ba04d528137661da729d703",
+  "features": [
+    "n_vehicles",
+    "has_motorcycle",
+    "has_bicycle",
+    "has_hgv",
+    "has_bus",
+    "pedestrian_involved",
+    "road_type",
+    "speed_limit",
+    "first_road_class",
+    "urban_or_rural_area",
+    "junction_detail",
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "month",
+    "is_dark",
+    "weather_conditions",
+    "road_surface_conditions",
+    "police_force",
+    "collision_injury_based"
+  ],
+  "cat_features": [
+    "n_vehicles",
+    "has_motorcycle",
+    "has_bicycle",
+    "has_hgv",
+    "has_bus",
+    "pedestrian_involved",
+    "road_type",
+    "first_road_class",
+    "urban_or_rural_area",
+    "junction_detail",
+    "day_of_week",
+    "weather_conditions",
+    "road_surface_conditions",
+    "police_force",
+    "collision_injury_based"
+  ],
+  "hide_rate": 0.2,
+  "params": {
+    "depth": 6,
+    "max_ctr_complexity": 3,
+    "learning_rate": 0.06594556597010989,
+    "l2_leaf_reg": 4.666963767236923,
+    "random_strength": 1.5304852121831465,
+    "bagging_temperature": 0.046450412719997725
+  },
+  "trees": 844,
+  "val_metrics": {
+    "pr_auc": 0.42523836147530186,
+    "roc_auc": 0.6871032290455847,
+    "brier": 0.1704729620094976,
+    "recall_high_at_85": 0.8500299222022741,
+    "share_high_at_85": 0.6866961295309063,
+    "pr_auc_hidden_facts": 0.4028859259707918
+  },
+  "road_features": "lookup"
+}
