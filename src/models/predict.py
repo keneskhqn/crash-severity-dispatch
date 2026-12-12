@@ -1,47 +1,100 @@
 """Prediction interface shared with the API (Role 3).
 
-For now this is a STUB: it validates the input and returns a fixed answer,
-so the API can be built before the real model exists. The signature and the
-output keys stay the same when the trained CatBoost model is plugged in.
+    from src.models.predict import predict, model_info
+    predict({"has_motorcycle": "yes", "speed_limit": 60, ...})
+    -> {"p_ksi": 0.41, "priority": "High", "top3": [...], "model_version": "<MLflow run id>"}
+
+Needs the files written by notebooks 03 and 04:
+models/catboost_v1.cbm, models/catboost_v1.json, models/catboost_v1_calibration.json
 """
+import json
+from functools import lru_cache
+
+import numpy as np
+import pandas as pd
+from catboost import CatBoostClassifier, Pool
+
+from src.config import MODELS_DIR
 from src.schema import CALLER_FIELDS, UNKNOWN
 
-MODEL_VERSION = "stub-0"
-
-# p_ksi >= HIGH -> High, >= MEDIUM -> Medium, else Low (tuned later on validation data)
-HIGH, MEDIUM = 0.5, 0.2
+META_FILE = MODELS_DIR / "catboost_v1.json"
+CALIBRATION_FILE = MODELS_DIR / "catboost_v1_calibration.json"
 
 
-def priority_from_p(p_ksi: float) -> str:
-    if p_ksi >= HIGH:
+@lru_cache(maxsize=1)
+def _load():
+    """Load model, metadata and calibration once, on first use."""
+    for f in (META_FILE, CALIBRATION_FILE):
+        if not f.exists():
+            raise FileNotFoundError(f"{f} not found. Run notebooks/03_catboost.ipynb and "
+                                    f"notebooks/04_calibration.ipynb first.")
+    meta = json.loads(META_FILE.read_text())
+    calibration = json.loads(CALIBRATION_FILE.read_text())
+    model = CatBoostClassifier().load_model(MODELS_DIR / meta["model_file"])
+    return model, meta, calibration
+
+
+def validate_facts(facts: dict, features: list[str]) -> dict:
+    """Caller facts may be missing (-> 'unknown'); every other feature is required and must be a whole
+    number (STATS19 code, speed in mph, hour, ...)."""
+    clean = {}
+    for field, allowed in CALLER_FIELDS.items():
+        value = str(facts.get(field, UNKNOWN))
+        if value not in allowed:
+            raise ValueError(f"{field}={value!r}, expected one of {allowed}")
+        clean[field] = value
+    missing = [f for f in features if f not in CALLER_FIELDS and f not in facts]
+    if missing:
+        raise ValueError(f"missing features: {missing}")
+    for f in features:
+        if f in CALLER_FIELDS:
+            continue
+        value = facts[f]
+        if isinstance(value, bool) or float(value) != int(float(value)):
+            raise ValueError(f"{f}={value!r}, expected a whole number")
+        clean[f] = int(float(value))
+    return clean
+
+
+def calibrate(p_raw: np.ndarray, calibration: dict) -> np.ndarray:
+    """Isotonic calibration = linear interpolation between the fitted points."""
+    return np.interp(p_raw, calibration["x"], calibration["y"])
+
+
+def priority_from_p(p_ksi: float, thresholds: dict) -> str:
+    if p_ksi >= thresholds["high"]:
         return "High"
-    if p_ksi >= MEDIUM:
+    if p_ksi >= thresholds["low"]:
         return "Medium"
     return "Low"
 
 
-def validate_facts(facts: dict) -> dict:
-    """Fill missing caller fields with 'unknown' and reject invalid values."""
-    clean = dict(facts)
-    for field, allowed in CALLER_FIELDS.items():
-        value = str(clean.get(field, UNKNOWN))
-        if value not in allowed:
-            raise ValueError(f"{field}={value!r}, expected one of {allowed}")
-        clean[field] = value
-    return clean
-
-
 def predict(facts: dict) -> dict:
-    """facts: caller fields + road/time/condition fields -> prediction."""
-    validate_facts(facts)
-    p_ksi = 0.3
-    return {
-        "p_ksi": p_ksi,
-        "priority": priority_from_p(p_ksi),
-        "top3": [
-            {"feature": "speed_limit", "effect": "+"},
-            {"feature": "pedestrian_involved", "effect": "+"},
-            {"feature": "light_conditions", "effect": "+"},
-        ],
-        "model_version": MODEL_VERSION,
-    }
+    """facts: caller facts + road/time/condition fields -> calibrated KSI probability, priority band and
+    the three features that moved this prediction most (SHAP values, '+' raises the risk)."""
+    model, meta, calibration = _load()
+    features = meta["features"]
+    clean = validate_facts(facts, features)
+    X = pd.DataFrame([clean])[features]
+
+    p_raw = model.predict_proba(X)[:, 1]
+    p_ksi = float(calibrate(p_raw, calibration)[0])
+
+    shap = model.get_feature_importance(Pool(X, cat_features=meta["cat_features"]), type="ShapValues")[0, :-1]
+    top = np.argsort(-np.abs(shap))[:3]
+    top3 = [{"feature": features[i], "value": clean[features[i]],
+             "effect": "+" if shap[i] > 0 else "-", "shap": round(float(shap[i]), 4)} for i in top]
+
+    return {"p_ksi": round(p_ksi, 4),
+            "priority": priority_from_p(p_ksi, calibration["thresholds"]),
+            "top3": top3,
+            "model_version": meta["mlflow_run_id"]}
+
+
+def model_info() -> dict:
+    """For the API's /model/info endpoint."""
+    _, meta, calibration = _load()
+    return {"model_version": meta["mlflow_run_id"], "model_file": meta["model_file"],
+            "features": meta["features"], "caller_fields": {k: v for k, v in CALLER_FIELDS.items()},
+            "thresholds": calibration["thresholds"], "val_metrics": meta["val_metrics"],
+            "val_bands": calibration["val_bands"]}

@@ -12,7 +12,7 @@ CALLER_FIELDS: dict[str, list[str]] = {
 ROAD_FIELDS = ["road_type", "speed_limit", "first_road_class", "urban_or_rural_area",
                "junction_detail"]
 TIME_FIELDS = ["hour", "day_of_week", "is_weekend", "month"]
-CONDITION_FIELDS = ["light_conditions", "weather_conditions", "road_surface_conditions"]
+CONDITION_FIELDS = ["is_dark", "weather_conditions", "road_surface_conditions"]
 
 SERVICE_FIELDS = ["police_force", "collision_injury_based"]
 
