@@ -8,7 +8,6 @@ from src.schema import CALLER_FIELDS, UNKNOWN
 
 MODEL_VERSION = "stub-0"
 
-# p_ksi >= HIGH -> High, >= MEDIUM -> Medium, else Low (tuned later on validation data)
 HIGH, MEDIUM = 0.5, 0.2
 
 
@@ -41,7 +40,7 @@ def predict(facts: dict) -> dict:
         "top3": [
             {"feature": "speed_limit", "effect": "+"},
             {"feature": "pedestrian_involved", "effect": "+"},
-            {"feature": "light_conditions", "effect": "+"},
+            {"feature": "is_dark", "effect": "+"},
         ],
         "model_version": MODEL_VERSION,
     }

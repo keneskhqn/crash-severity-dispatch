@@ -7,18 +7,20 @@
 import pandas as pd
 
 from src.config import DATA_PROCESSED, TEST_YEARS, TRAIN_YEARS, VAL_YEARS
+from src.features.preprocess import preprocess
 from src.schema import AT_CALL_FEATURES, TARGET
 
 DATASET = DATA_PROCESSED / "collisions.parquet"
 
-NUMERIC_FEATURES = {"speed_limit", "hour", "month", "is_weekend",
+NUMERIC_FEATURES = {"speed_limit", "hour", "month", "is_weekend", "is_dark",
                     "age_of_vehicle", "engine_capacity_cc"}
 
 
 def load_dataset() -> pd.DataFrame:
+    """The processed dataset after cleaning (src/features/preprocess.py)."""
     if not DATASET.exists():
         raise FileNotFoundError(f"{DATASET} not found. Run: python -m src.data.make_dataset")
-    return pd.read_parquet(DATASET)
+    return preprocess(pd.read_parquet(DATASET))
 
 
 def split_by_year(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
