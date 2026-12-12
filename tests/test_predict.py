@@ -1,0 +1,44 @@
+"""The prediction function the API calls. Skipped until notebooks 03 and 04 have created the model files."""
+import pytest
+
+from src.models.predict import CALIBRATION_FILE, META_FILE
+
+pytestmark = pytest.mark.skipif(not (META_FILE.exists() and CALIBRATION_FILE.exists()),
+                                reason="run notebooks 03_catboost and 04_calibration first")
+
+FACTS = {"road_type": 6, "speed_limit": 60, "first_road_class": 3, "urban_or_rural_area": 2,
+         "junction_detail": 0, "hour": 2, "day_of_week": 7, "is_weekend": 1, "month": 11, "is_dark": 1,
+         "weather_conditions": 1, "road_surface_conditions": 2, "police_force": 20,
+         "collision_injury_based": 1, "n_vehicles": "1", "has_motorcycle": "yes"}
+
+
+def test_output_fields():
+    from src.models.predict import predict
+    r = predict(FACTS)
+    assert set(r) == {"p_ksi", "priority", "top3", "model_version"}
+    assert 0 <= r["p_ksi"] <= 1
+    assert r["priority"] in {"High", "Medium", "Low"}
+    assert len(r["top3"]) == 3 and all(t["effect"] in "+-" for t in r["top3"])
+
+
+def test_missing_caller_facts_become_unknown():
+    from src.models.predict import predict
+    facts = {k: v for k, v in FACTS.items() if k not in ("n_vehicles", "has_motorcycle")}
+    assert 0 <= predict(facts)["p_ksi"] <= 1
+
+
+def test_invalid_caller_value_is_rejected():
+    from src.models.predict import predict
+    with pytest.raises(ValueError):
+        predict({**FACTS, "has_motorcycle": "maybe"})
+
+
+def test_missing_road_feature_is_rejected():
+    from src.models.predict import predict
+    with pytest.raises(ValueError, match="speed_limit"):
+        predict({k: v for k, v in FACTS.items() if k != "speed_limit"})
+
+
+def test_motorcycle_raises_risk():
+    from src.models.predict import predict
+    assert predict(FACTS)["p_ksi"] > predict({**FACTS, "has_motorcycle": "no"})["p_ksi"]
