@@ -1,11 +1,16 @@
 """Prediction interface shared with the API (Role 3).
 
-    from src.models.predict import predict, model_info
-    predict({"has_motorcycle": "yes", "speed_limit": 60, ...})
-    -> {"p_ksi": 0.41, "priority": "High", "top3": [...], "model_version": "<MLflow run id>"}
+From a call (what the API should use):
 
-Needs the files written by notebooks 03 and 04:
-models/catboost_v1.cbm, models/catboost_v1.json, models/catboost_v1_calibration.json
+    from src.models.predict import predict_call
+    predict_call(latitude=53.48, longitude=-2.24, time="2026-12-13T02:15",
+                 caller_facts={"has_motorcycle": "yes"}, weather_conditions=None)
+    -> {"p_ksi": 0.41, "priority": "High", "top3": [...], "road": {...}, "model_version": "<MLflow run id>"}
+
+From ready-made features (all 20 model features): `predict(features)`.
+
+Uses the lookup-trained model (MODEL_NAME) and the files written by notebooks 03, 05 and 04:
+models/<MODEL_NAME>.cbm / .json / _calibration.json, models/road_lookup.parquet, models/force_recording.json
 """
 import json
 from functools import lru_cache
@@ -15,10 +20,13 @@ import pandas as pd
 from catboost import CatBoostClassifier, Pool
 
 from src.config import MODELS_DIR
+from src.features.call_features import build_call_features
+from src.features.lookup import LOOKUP_FIELDS
 from src.schema import CALLER_FIELDS, UNKNOWN
 
-META_FILE = MODELS_DIR / "catboost_v1.json"
-CALIBRATION_FILE = MODELS_DIR / "catboost_v1_calibration.json"
+MODEL_NAME = "catboost_lookup_v1"
+META_FILE = MODELS_DIR / f"{MODEL_NAME}.json"
+CALIBRATION_FILE = MODELS_DIR / f"{MODEL_NAME}_calibration.json"
 
 
 @lru_cache(maxsize=1)
@@ -26,8 +34,8 @@ def _load():
     """Load model, metadata and calibration once, on first use."""
     for f in (META_FILE, CALIBRATION_FILE):
         if not f.exists():
-            raise FileNotFoundError(f"{f} not found. Run notebooks/03_catboost.ipynb and "
-                                    f"notebooks/04_calibration.ipynb first.")
+            raise FileNotFoundError(f"{f} not found. Run notebooks/03_catboost.ipynb, 05_lookup.ipynb and "
+                                    f"04_calibration.ipynb first.")
     meta = json.loads(META_FILE.read_text())
     calibration = json.loads(CALIBRATION_FILE.read_text())
     model = CatBoostClassifier().load_model(MODELS_DIR / meta["model_file"])
@@ -89,6 +97,18 @@ def predict(facts: dict) -> dict:
             "priority": priority_from_p(p_ksi, calibration["thresholds"]),
             "top3": top3,
             "model_version": meta["mlflow_run_id"]}
+
+
+def predict_call(latitude: float, longitude: float, time, caller_facts: dict | None = None,
+                 weather_conditions: int | None = None, road_surface_conditions: int | None = None) -> dict:
+    """Prediction from what an emergency call provides. Also returns the road found by the lookup, so the
+    dispatcher can see what the model assumed about the location."""
+    features = build_call_features(latitude, longitude, time, caller_facts,
+                                   weather_conditions, road_surface_conditions)
+    result = predict(features)
+    result["road"] = {f: features[f] for f in LOOKUP_FIELDS + ["lookup_distance_m"]}
+    result["features"] = {k: v for k, v in features.items() if k != "lookup_distance_m"}
+    return result
 
 
 def model_info() -> dict:

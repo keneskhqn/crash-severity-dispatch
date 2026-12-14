@@ -42,3 +42,28 @@ def test_missing_road_feature_is_rejected():
 def test_motorcycle_raises_risk():
     from src.models.predict import predict
     assert predict(FACTS)["p_ksi"] > predict({**FACTS, "has_motorcycle": "no"})["p_ksi"]
+
+
+def test_predict_call_needs_only_location_and_time():
+    from src.models.predict import predict_call
+    r = predict_call(53.4808, -2.2426, "2026-12-08T08:10")
+    assert r["priority"] in {"High", "Medium", "Low"}
+    assert r["road"]["speed_limit"] > 0 and r["road"]["lookup_distance_m"] >= 0
+    assert r["features"]["has_motorcycle"] == "unknown"
+    assert r["features"]["day_of_week"] == 3  # Tuesday
+
+
+def test_predict_call_uses_caller_facts():
+    from src.models.predict import predict_call
+    call = dict(latitude=53.7956, longitude=-2.6806, time="2026-12-12T02:15")
+    with_moto = predict_call(**call, caller_facts={"has_motorcycle": "yes"})
+    without = predict_call(**call, caller_facts={"has_motorcycle": "no"})
+    assert with_moto["p_ksi"] > without["p_ksi"]
+
+
+def test_predict_call_rejects_bad_input():
+    from src.models.predict import predict_call
+    with pytest.raises(ValueError, match="latitude"):
+        predict_call(40.0, -2.2, "2026-12-08T08:10")
+    with pytest.raises(ValueError, match="unknown caller facts"):
+        predict_call(53.48, -2.24, "2026-12-08T08:10", caller_facts={"has_tractor": "yes"})
