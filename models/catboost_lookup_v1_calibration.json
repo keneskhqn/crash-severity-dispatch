@@ -336,28 +336,31 @@
     1.0
   ],
   "thresholds": {
-    "high": 0.1755050505050505,
-    "low": 0.12181663837011884
+    "high": 0.3413490931322599,
+    "low": 0.23584569732937685
   },
   "targets": {
-    "high_recall": 0.85,
-    "low_max_ksi": 0.05
+    "high_share": 0.2,
+    "medium_share": 0.3
   },
   "val_bands": {
     "High": {
-      "share of calls": 0.6926217324956896,
-      "KSI share in band": 0.3064179232596069,
-      "share of all KSI": 0.8544983044085378
+      "share of calls": 0.22883925563328644,
+      "KSI share in band": 0.4321468779769637,
+      "share of all KSI": 0.398164771593856,
+      "lift": 1.7399321217506174
     },
     "Medium": {
-      "share of calls": 0.16436116450980004,
-      "KSI share in band": 0.14631940676433353,
-      "share of all KSI": 0.09682824655894674
+      "share of calls": 0.32292554351057295,
+      "KSI share in band": 0.2672680965970113,
+      "share of all KSI": 0.34749650907640134,
+      "lift": 1.0760886404299694
     },
     "Low": {
-      "share of calls": 0.1430171029945104,
-      "KSI share in band": 0.08452851105106353,
-      "share of all KSI": 0.04867344903251546
+      "share of calls": 0.4482352008561406,
+      "KSI share in band": 0.1409306952580966,
+      "share of all KSI": 0.25433871932974267,
+      "lift": 0.5674224577720564
     }
   }
 }
