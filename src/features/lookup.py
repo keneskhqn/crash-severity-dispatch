@@ -22,10 +22,9 @@ from src.schema import ROAD_FIELDS
 
 LOOKUP_FIELDS = ROAD_FIELDS + ["police_force"]
 REFERENCE_FILE = MODELS_DIR / "road_lookup.parquet"
-K = 5  # neighbours searched for a known value
+K = 5 
 EARTH_RADIUS_M = 6_371_000
 
-# Codes that mean "unknown" / "missing" for each field: skipped when looking for a value.
 UNKNOWN_CODES = {"road_type": {-1, 9}, "speed_limit": {-1}, "first_road_class": {-1},
                  "urban_or_rural_area": {-1, 3}, "junction_detail": {-1, 99}, "police_force": set()}
 

@@ -10,7 +10,7 @@ From a call (what the API should use):
 From ready-made features (all 20 model features): `predict(features)`.
 
 Uses the lookup-trained model (MODEL_NAME) and the files written by notebooks 03, 05 and 04:
-models/<MODEL_NAME>.cbm / .json / _calibration.json, models/road_lookup.parquet, models/force_recording.json
+models/<MODEL_NAME>.cbm / .json / _calibration.json, models/road_lookup.parquet
 """
 import json
 from functools import lru_cache
@@ -22,9 +22,10 @@ from catboost import CatBoostClassifier, Pool
 from src.config import MODELS_DIR
 from src.features.call_features import build_call_features
 from src.features.lookup import LOOKUP_FIELDS
-from src.schema import CALLER_FIELDS, UNKNOWN
+from src.schema import CALLER_FIELDS, SERVICE_FIELDS, UNKNOWN
 
 MODEL_NAME = "catboost_lookup_v1"
+NOT_A_REASON = set(SERVICE_FIELDS)
 META_FILE = MODELS_DIR / f"{MODEL_NAME}.json"
 CALIBRATION_FILE = MODELS_DIR / f"{MODEL_NAME}_calibration.json"
 
@@ -79,7 +80,8 @@ def priority_from_p(p_ksi: float, thresholds: dict) -> str:
 
 def predict(facts: dict) -> dict:
     """facts: caller facts + road/time/condition fields -> calibrated KSI probability, priority band and
-    the three features that moved this prediction most (SHAP values, '+' raises the risk)."""
+    the three features that moved this prediction most (SHAP values, '+' raises the risk), leaving out
+    NOT_A_REASON."""
     model, meta, calibration = _load()
     features = meta["features"]
     clean = validate_facts(facts, features)
@@ -89,7 +91,7 @@ def predict(facts: dict) -> dict:
     p_ksi = float(calibrate(p_raw, calibration)[0])
 
     shap = model.get_feature_importance(Pool(X, cat_features=meta["cat_features"]), type="ShapValues")[0, :-1]
-    top = np.argsort(-np.abs(shap))[:3]
+    top = [i for i in np.argsort(-np.abs(shap)) if features[i] not in NOT_A_REASON][:3]
     top3 = [{"feature": features[i], "value": clean[features[i]],
              "effect": "+" if shap[i] > 0 else "-", "shap": round(float(shap[i]), 4)} for i in top]
 

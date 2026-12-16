@@ -7,28 +7,30 @@
 | road features + police_force   | nearest earlier collisions (src/features/lookup.py)            |
 | hour, day_of_week, month, ...  | call time (UK local time)                                      |
 | is_dark                        | sun below the horizon at that time and place (`astral`)        |
-| collision_injury_based         | whether that police force records with CRASH (latest year)     |
+| collision_injury_based         | always 1 (CRASH), see below                                    |
 | weather / road surface         | passed in by the API (e.g. from Open-Meteo), else fine / dry   |
 | caller facts                   | passed in (from the call transcript); missing -> "unknown"     |
 
 Why weather is never "unknown": in STATS19, unknown weather/surface (code 9 / -1) mostly comes from
 self-reported minor collisions, so the model learned "unknown weather = low risk". A call without weather
 data must not inherit that, so it gets the most common values instead (fine, dry: ~80% of collisions).
+
+Why collision_injury_based is always 1: it says how the police recorded the injuries, not what happened.
+Forces using CRASH (injury-based recording) classify injuries more accurately; the others record fewer of
+them as serious, so with their own value the model would give the same crash a lower risk in those areas.
+Every call is therefore scored on the CRASH scale, the more accurate one.
 """
-import json
 from datetime import datetime
-from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from astral import Observer
 from astral.sun import sun
 
-from src.config import MODELS_DIR
 from src.features.lookup import road_features
 from src.schema import CALLER_FIELDS, UNKNOWN
 
 UK_TIME = ZoneInfo("Europe/London")
-FORCE_RECORDING_FILE = MODELS_DIR / "force_recording.json"
+CRASH_RECORDING = 1  # collision_injury_based for every call: injury-based (CRASH) recording
 WEATHER_DEFAULT, SURFACE_DEFAULT = 1, 1  # "Fine no high winds", "Dry": most common
 RECORDING_ARTEFACT_CODES = {-1, 9}  # unknown / missing: replaced by the default, see above
 UK_BOUNDS = {"latitude": (49.0, 61.5), "longitude": (-9.0, 2.5)}
@@ -55,13 +57,6 @@ def _known_or(code, default: int) -> int:
     return default if code is None or int(code) in RECORDING_ARTEFACT_CODES else int(code)
 
 
-@lru_cache(maxsize=1)
-def _force_recording() -> dict:
-    if not FORCE_RECORDING_FILE.exists():
-        raise FileNotFoundError(f"{FORCE_RECORDING_FILE} not found. Run notebooks/04_calibration.ipynb first.")
-    return {int(k): v for k, v in json.loads(FORCE_RECORDING_FILE.read_text()).items()}
-
-
 def build_call_features(latitude: float, longitude: float, time, caller_facts: dict | None = None,
                         weather_conditions: int | None = None, road_surface_conditions: int | None = None) -> dict:
     """All model features for one call, plus 'lookup_distance_m' (how far the nearest earlier collision is)."""
@@ -83,5 +78,5 @@ def build_call_features(latitude: float, longitude: float, time, caller_facts: d
         "is_dark": is_dark(latitude, longitude, t),
         "weather_conditions": _known_or(weather_conditions, WEATHER_DEFAULT),
         "road_surface_conditions": _known_or(road_surface_conditions, SURFACE_DEFAULT),
-        "collision_injury_based": _force_recording().get(road["police_force"], 1),
+        "collision_injury_based": CRASH_RECORDING,
     }

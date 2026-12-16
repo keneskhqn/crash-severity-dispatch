@@ -61,6 +61,31 @@ def test_predict_call_uses_caller_facts():
     assert with_moto["p_ksi"] > without["p_ksi"]
 
 
+CALLS = {
+    "M6 near Preston, caller unsure": dict(latitude=53.7956, longitude=-2.6806, time="2026-12-12T02:15"),
+    "central Manchester, two cars": dict(latitude=53.4808, longitude=-2.2426, time="2026-12-08T08:10",
+                                         caller_facts={"n_vehicles": "2", "has_motorcycle": "no"}),
+    "central Liverpool, pedestrian": dict(latitude=53.4084, longitude=-2.9916, time="2026-12-10T18:30",
+                                          caller_facts={"pedestrian_involved": "yes"}),
+}
+
+
+def test_every_call_is_scored_on_the_crash_scale():
+    """Merseyside (force 5) does not record with CRASH; its calls must still get collision_injury_based = 1."""
+    from src.models.predict import predict_call
+    r = predict_call(**CALLS["central Liverpool, pedestrian"])
+    assert r["road"]["police_force"] == 5
+    assert r["features"]["collision_injury_based"] == 1
+
+
+@pytest.mark.parametrize("name", list(CALLS))
+def test_police_fields_are_never_shown_as_reasons(name):
+    from src.models.predict import NOT_A_REASON, predict_call
+    top3 = predict_call(**CALLS[name])["top3"]
+    assert len(top3) == 3
+    assert not {t["feature"] for t in top3} & NOT_A_REASON
+
+
 def test_predict_call_rejects_bad_input():
     from src.models.predict import predict_call
     with pytest.raises(ValueError, match="latitude"):
