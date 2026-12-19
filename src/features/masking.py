@@ -9,11 +9,12 @@ import pandas as pd
 from src.schema import CALLER_FIELDS, UNKNOWN
 
 
-def hide_caller_facts(X: pd.DataFrame, rate: float, seed: int) -> pd.DataFrame:
-    """Independently replace each caller fact with 'unknown' with probability `rate`."""
+def hide_caller_facts(X: pd.DataFrame, rate: float, seed: int, fields=CALLER_FIELDS) -> pd.DataFrame:
+    """Independently replace each caller fact with 'unknown' with probability `rate`.
+    `fields`: which columns count as caller facts (default: the six in src/schema.py)."""
     X = X.copy()
     rng = np.random.default_rng(seed)
-    for col in CALLER_FIELDS:
+    for col in fields:
         if col in X.columns:
             X[col] = X[col].astype(str)
             X.loc[rng.random(len(X)) < rate, col] = UNKNOWN

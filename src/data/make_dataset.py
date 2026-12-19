@@ -6,8 +6,8 @@ Output: data/processed/collisions.parquet
 import pandas as pd
 
 from src.config import ALL_YEARS, DATA_PROCESSED, DATA_RAW
-from src.schema import (CONDITION_FIELDS, FULL_REPORT_EXTRA, ROAD_FIELDS,
-                        SERVICE_FIELDS, TARGET)
+from src.schema import (CONDITION_FIELDS, FATAL_TARGET, FULL_REPORT_EXTRA, ROAD_FIELDS,
+                        SERVICE_FIELDS, TARGET, TARGETS)
 
 RAW = "dft-road-casualty-statistics-{}-last-5-years.csv"
 
@@ -16,6 +16,8 @@ BICYCLE = {1}
 HGV = {20, 21, 98, 113}
 BUS = {10, 11, 110}
 PEDESTRIAN_CLASS = 3
+
+RAW_CONDITIONS = ["light_conditions"] + [c for c in CONDITION_FIELDS if c != "is_dark"]
 
 VEHICLE_NUMERIC = ["age_of_vehicle", "engine_capacity_cc"]
 VEHICLE_CATEGORICAL = [c for c in FULL_REPORT_EXTRA if c not in VEHICLE_NUMERIC]
@@ -30,6 +32,7 @@ def load_collisions() -> pd.DataFrame:
     df = df[df["collision_year"].isin(ALL_YEARS)].copy()
 
     df[TARGET] = df["collision_severity"].isin([1, 2]).astype(int)
+    df[FATAL_TARGET] = (df["collision_severity"] == 1).astype(int)
 
     date = pd.to_datetime(df["date"], format="%d/%m/%Y")
     df["month"] = date.dt.month
@@ -41,7 +44,7 @@ def load_collisions() -> pd.DataFrame:
 
     keep = (["collision_index", "collision_year", "date", "latitude", "longitude",
              "n_vehicles", "hour", "day_of_week", "is_weekend", "month"]
-            + ROAD_FIELDS + CONDITION_FIELDS + SERVICE_FIELDS + [TARGET])
+            + ROAD_FIELDS + RAW_CONDITIONS + SERVICE_FIELDS + TARGETS)
     return df[keep]
 
 
@@ -88,8 +91,8 @@ def main() -> None:
     path = DATA_PROCESSED / "collisions.parquet"
     df.to_parquet(path, index=False)
     print(f"{len(df):,} collisions -> {path}")
-    print(f"KSI share: {df[TARGET].mean():.3f}")
-    print(df.groupby("collision_year")[TARGET].agg(["size", "mean"]).round(3))
+    print(f"KSI share: {df[TARGET].mean():.3f}, fatal share: {df[FATAL_TARGET].mean():.4f}")
+    print(df.groupby("collision_year")[TARGETS].agg(["size", "mean"]).round(4))
 
 
 if __name__ == "__main__":

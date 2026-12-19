@@ -1,0 +1,106 @@
+{
+  "model": "catboost_lookup_v1.cbm",
+  "model_run_id": "6eac564a3ba04d528137661da729d703",
+  "test_year": 2025,
+  "lookup_reference_years": "2021-2024",
+  "test": {
+    "pr_auc": 0.42542800509473144,
+    "roc_auc": 0.677292646943451,
+    "brier": 0.17775085180461334,
+    "share_high_at_85": 0.7133104120898066,
+    "mean predicted": 0.26395813632377146,
+    "actual KSI share": 0.2624351029978228,
+    "pr_auc_hidden_facts": 0.402757099715171
+  },
+  "validation": {
+    "pr_auc": 0.4188010665878162,
+    "roc_auc": 0.6878514914654196,
+    "brier": 0.17009208627047467,
+    "share_high_at_85": 0.6926217324956896,
+    "mean predicted": 0.2483699637329317,
+    "actual KSI share": 0.2483699637329317,
+    "pr_auc_hidden_facts": 0.39536105326063753
+  },
+  "test_bands": {
+    "High": {
+      "share of calls": 0.25078073433359277,
+      "KSI share in band": 0.43475015713387805,
+      "share of all KSI": 0.4154435226547543,
+      "lift": 1.6566006306613823
+    },
+    "Medium": {
+      "share of calls": 0.3806141448373019,
+      "KSI share in band": 0.26077390966740005,
+      "share of all KSI": 0.37820488757085474,
+      "lift": 0.9936700795303419
+    },
+    "Low": {
+      "share of calls": 0.3686051208291054,
+      "KSI share in band": 0.14691575796450718,
+      "share of all KSI": 0.20635158977439094,
+      "lift": 0.5598174797741368
+    }
+  },
+  "baselines_test": {
+    "prior": {
+      "pr_auc": 0.2624351029978228,
+      "roc_auc": 0.5,
+      "brier": 0.19440972052704705,
+      "share_high_at_85": 1.0,
+      "share_high_at_rule_recall": 1.0
+    },
+    "rule": {
+      "pr_auc": 0.30213487308058035,
+      "roc_auc": 0.5821602327264673,
+      "brier": null,
+      "share_high_at_85": null,
+      "share_high_at_rule_recall": 0.48836040864176855
+    },
+    "logistic_regression": {
+      "pr_auc": 0.4165656906032247,
+      "roc_auc": 0.6654650593643734,
+      "brier": 0.18052238654272207,
+      "share_high_at_85": 0.7193494044745683,
+      "share_high_at_rule_recall": 0.4350438885988158
+    },
+    "random_forest": {
+      "pr_auc": 0.4317285280377857,
+      "roc_auc": 0.6757507833956188,
+      "brier": 0.1780809726144729,
+      "share_high_at_85": 0.7008186627523225,
+      "share_high_at_rule_recall": 0.4306796575605623
+    },
+    "catboost (police road features)": {
+      "pr_auc": 0.44023545286909044,
+      "roc_auc": 0.6818499624619558,
+      "brier": 0.1769768287173494,
+      "share_high_at_85": 0.6972130000886638,
+      "share_high_at_rule_recall": 0.42135025170677887
+    },
+    "catboost (lookup road features, service)": {
+      "pr_auc": 0.42542800509473144,
+      "roc_auc": 0.677292646943451,
+      "brier": 0.17775085180461334,
+      "share_high_at_85": 0.7133104120898066,
+      "share_high_at_rule_recall": 0.45040243530002855
+    }
+  },
+  "recording_system_test": {
+    "CRASH": {
+      "collisions": 87847.0,
+      "actual KSI share": 0.2700035288626817,
+      "mean predicted": 0.2688370700318536,
+      "mean predicted, scored as CRASH": 0.2688370700318536,
+      "pr_auc": 0.42763464969688453,
+      "roc_auc": 0.6705063127649799
+    },
+    "old system": {
+      "collisions": 13660.0,
+      "actual KSI share": 0.21376281112737922,
+      "mean predicted": 0.232581877945009,
+      "mean predicted, scored as CRASH": 0.266411435546514,
+      "pr_auc": 0.4064789377037893,
+      "roc_auc": 0.7102254725644753
+    }
+  }
+}

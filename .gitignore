@@ -1,9 +1,7 @@
 # Data and generated artefacts (root data folder only, not src/data)
 /data/
-models/*.cbm
 models/*.pkl
 models/*.joblib
-models/*.json
 catboost_info/
 mlflow.db
 mlruns/
