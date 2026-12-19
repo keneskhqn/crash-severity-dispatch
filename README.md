@@ -33,12 +33,40 @@ time       ──► hour, weekday, month, darkness (sunrise/sunset), weather
   never lower it. The dispatcher always makes the final decision.
 - Every call is scored on the CRASH injury-recording scale, and the police force is never shown as a reason.
 
+## Results
+
+Test year 2025 (101,507 collisions, 26.2% KSI), never used for training, tuning or calibration
+(`notebooks/07_final_test.ipynb`, `reports/final_test_2025.json`):
+
+| Model | PR-AUC | ROC-AUC | Calls flagged to catch as many KSI as the rule |
+| --- | --- | --- | --- |
+| Prior (no ranking) | 0.262 | 0.500 | 100% |
+| Rule: motorcycle, pedestrian or speed limit ≥ 60 mph | 0.302 | 0.582 | 48.8% |
+| Logistic Regression | 0.417 | 0.665 | 43.5% |
+| Random Forest | 0.432 | 0.676 | 43.1% |
+| CatBoost, police-recorded road features | 0.440 | 0.682 | 42.1% |
+| **CatBoost, road features from the lookup (service)** | **0.425** | **0.677** | **45.0%** |
+
+The first five use the road as recorded by the police after the crash; the service only has the location at call
+time. Priority bands of the service on 2025, with the thresholds fixed on 2024:
+
+| Band | Share of calls | KSI share in band | Share of all KSI | Lift |
+| --- | --- | --- | --- | --- |
+| High | 25.1% | 43.5% | 41.5% | 1.66× |
+| Medium | 38.1% | 26.1% | 37.8% | 0.99× |
+| Low | 36.9% | 14.7% | 20.6% | 0.56× |
+
+Mean predicted probability 26.4% against 26.2% observed (Brier 0.178). With 30% of the caller facts unknown,
+PR-AUC is 0.403. Even the full police report only raises validation ROC-AUC from 0.694 to 0.718
+(Experiment 1), so severity is only moderately predictable from what is known at call time.
+
 ## Repository structure
 
 ```
 data/            raw/ processed/ audio/                    (not tracked by git)
 notebooks/       01 EDA · 02 baselines · 03 CatBoost · 04 calibration and priority bands
                  05 road lookup (Experiment 2) · 06 at call vs full report (Experiment 1)
+                 07 final test on 2025
 models/          trained models, calibration and the road lookup table used by the service
 reports/figures/ figures for the report
 docs/            architecture figure
@@ -79,9 +107,9 @@ pip install -r requirements.txt
 
 2. Notebooks, from the `notebooks/` folder, in this order:
 
-   **01 → 02 → 03 → 05 → 04 → 06**
+   **01 → 02 → 03 → 05 → 04 → 06 → 07**
 
-   04 needs the lookup-trained model from 05. 03 and 05 train the models and overwrite the files in `models/`
+   04 needs the lookup-trained model from 05; 07 uses the frozen models and runs the final test. 03 and 05 train the models and overwrite the files in `models/`
    (03 takes about 30 minutes because of the Optuna search).
 
 3. Tests and experiment runs:
