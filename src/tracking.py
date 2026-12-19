@@ -3,7 +3,7 @@ import mlflow
 
 from src.config import ROOT
 
-EXPERIMENTS = ("ksi-severity", "fact-extraction", "audio-pipeline")
+EXPERIMENTS = ("ksi-severity", "fatal-risk", "fact-extraction", "audio-pipeline")
 
 
 def setup(experiment: str = "ksi-severity") -> None:

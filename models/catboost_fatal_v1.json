@@ -1,0 +1,66 @@
+{
+  "model_file": "catboost_fatal_v1.cbm",
+  "mlflow_run_id": "bb8d8947fa4e4626afa81786d12d67d3",
+  "target": "fatal",
+  "features": [
+    "n_vehicles",
+    "has_motorcycle",
+    "has_bicycle",
+    "has_hgv",
+    "has_bus",
+    "pedestrian_involved",
+    "road_type",
+    "speed_limit",
+    "first_road_class",
+    "urban_or_rural_area",
+    "junction_detail",
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "month",
+    "is_dark",
+    "weather_conditions",
+    "road_surface_conditions",
+    "police_force",
+    "collision_injury_based"
+  ],
+  "cat_features": [
+    "n_vehicles",
+    "has_motorcycle",
+    "has_bicycle",
+    "has_hgv",
+    "has_bus",
+    "pedestrian_involved",
+    "road_type",
+    "first_road_class",
+    "urban_or_rural_area",
+    "junction_detail",
+    "day_of_week",
+    "weather_conditions",
+    "road_surface_conditions",
+    "police_force",
+    "collision_injury_based"
+  ],
+  "hide_rate": 0.2,
+  "params": {
+    "depth": 6,
+    "max_ctr_complexity": 3,
+    "learning_rate": 0.06594556597010989,
+    "l2_leaf_reg": 4.666963767236923,
+    "random_strength": 1.5304852121831465,
+    "bagging_temperature": 0.046450412719997725
+  },
+  "trees": 944,
+  "calibration": "none",
+  "critical": {
+    "threshold": 0.03573475813287939,
+    "share_of_calls": 0.1,
+    "set_on": "validation 2024"
+  },
+  "val_metrics": {
+    "roc_auc": 0.794894962881497,
+    "pr_auc": 0.08541149576564738,
+    "lift": 5.738719926549669,
+    "deaths caught in top 10%": 0.41344873501997337
+  }
+}

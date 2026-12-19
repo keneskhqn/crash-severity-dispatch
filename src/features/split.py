@@ -39,6 +39,7 @@ def categorical_features(features: list[str]) -> list[str]:
     return [f for f in features if f not in NUMERIC_FEATURES]
 
 
-def get_xy(df: pd.DataFrame, features: list[str] = AT_CALL_FEATURES) -> tuple[pd.DataFrame, pd.Series]:
-    """X = only the given features (at-call by default), y = the KSI target."""
-    return df[features].copy(), df[TARGET].astype(int)
+def get_xy(df: pd.DataFrame, features: list[str] = AT_CALL_FEATURES,
+           target: str = TARGET) -> tuple[pd.DataFrame, pd.Series]:
+    """X = only the given features (at-call by default), y = the target (KSI by default)."""
+    return df[features].copy(), df[target].astype(int)

@@ -1,0 +1,84 @@
+{
+  "model": "catboost_fatal_v1.cbm",
+  "model_run_id": "bb8d8947fa4e4626afa81786d12d67d3",
+  "test_year": 2025,
+  "lookup_reference_years": "2021-2024",
+  "test": {
+    "roc_auc": 0.7983597701012961,
+    "pr_auc": 0.08274512395742842,
+    "lift": 5.780598277733438,
+    "deaths caught in top 10%": 0.4232622161046111,
+    "brier": 0.013648041971591834,
+    "mean_predicted": 0.015980317252160193,
+    "actual_fatal_share": 0.014314283743978248
+  },
+  "test_critical": {
+    "threshold": 0.03573475813287939,
+    "share of calls": 0.10423911651413204,
+    "fatal share in flagged": 0.059257159058690105,
+    "share of all deaths": 0.4315209910529938,
+    "lift": 4.1397222605440165
+  },
+  "test_escalation": {
+    "High (KSI model)": {
+      "share of calls": 0.25078073433359277,
+      "fatal share": 0.03398020113136392,
+      "KSI share": 0.43475015713387805,
+      "deaths caught": 0.5953200275292498,
+      "KSI caught": 0.4154435226547543
+    },
+    "critical, already High": {
+      "share of calls": 0.08118651915631435,
+      "fatal share": 0.06576871738866642,
+      "KSI share": 0.5061278970998665,
+      "deaths caught": 0.37302133516861663,
+      "KSI caught": 0.15657494650700102
+    },
+    "critical, raised to High": {
+      "share of calls": 0.023052597357817686,
+      "fatal share": 0.03632478632478633,
+      "KSI share": 0.2914529914529915,
+      "deaths caught": 0.05849965588437715,
+      "KSI caught": 0.025601561620180936
+    },
+    "High after escalation": {
+      "share of calls": 0.27383333169141044,
+      "fatal share": 0.03417757950784286,
+      "KSI share": 0.42268671751331127,
+      "deaths caught": 0.653819683413627,
+      "KSI caught": 0.4410450842749353
+    }
+  },
+  "compared_test": {
+    "prior": {
+      "roc_auc": 0.5,
+      "pr_auc": 0.014314283743978248,
+      "lift": 1.0,
+      "deaths caught in top 10%": null
+    },
+    "rule": {
+      "roc_auc": 0.6336870828912745,
+      "pr_auc": 0.020132768313197647,
+      "lift": 1.4064810138800783,
+      "deaths caught in top 10%": null
+    },
+    "logistic_regression": {
+      "roc_auc": 0.7801420956014792,
+      "pr_auc": 0.0653216508639252,
+      "lift": 4.563389411042296,
+      "deaths caught in top 10%": 0.40192704748795594
+    },
+    "KSI model (p_ksi)": {
+      "roc_auc": 0.7464693016218592,
+      "pr_auc": 0.05533254190721571,
+      "lift": 3.8655473719034723,
+      "deaths caught in top 10%": 0.3723331039229181
+    },
+    "death-risk model": {
+      "roc_auc": 0.7983597701012961,
+      "pr_auc": 0.08274512395742842,
+      "lift": 5.780598277733438,
+      "deaths caught in top 10%": 0.4232622161046111
+    }
+  }
+}

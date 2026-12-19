@@ -24,7 +24,13 @@ FULL_REPORT_EXTRA = ["vehicle_manoeuvre", "first_point_of_impact", "skidding_and
                      "vehicle_leaving_carriageway", "age_of_vehicle", "engine_capacity_cc"]
 FULL_REPORT_FEATURES = AT_CALL_FEATURES + FULL_REPORT_EXTRA
 
-TARGET = "ksi"  
+TARGET = "ksi"
+FATAL_TARGET = "fatal"  # second model (notebook 08): someone died within 30 days
+TARGETS = [TARGET, FATAL_TARGET]
+
+# What the caller says about the people hurt. STATS19 has no such fields, so these are not model
+# features: any red flag sets priority High and critical (src/models/rules.py).
+RED_FLAGS = ["unconscious", "not_breathing", "not_moving", "bleeding", "trapped", "fire"]
 
 LEAKAGE_COLUMNS = {
 
