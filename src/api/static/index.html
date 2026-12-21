@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crash Severity Dispatch</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink:#17212b; --soft:#586573; --line:#d5dce2; --bg:#eef2f4; --card:#fff; --accent:#0b5a7a;
+          --high:#b3261e; --medium:#f2b632; --low:#2e7d4f; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,"Segoe UI",sans-serif; }
+  header { background:var(--ink); color:#fff; padding:14px 24px; display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; }
+  h1 { font-size:1.2rem; margin:0; } header p { margin:0; color:#c3ced7; font-size:.92rem; }
+  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
+  @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px; }
+  h2 { font-size:1rem; margin:0 0 10px; } .block + .block { margin-top:20px; }
+  label, legend { font-size:.88rem; color:var(--soft); }
+  input, select, textarea { width:100%; font:inherit; color:inherit; padding:8px 10px; border:1px solid #aab5be; border-radius:5px; background:#fff; margin-top:3px; }
+  textarea { min-height:84px; resize:vertical; }
+  :focus-visible { outline:3px solid #7cc0dc; outline-offset:1px; }
+  .row { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+  @media (max-width:480px) { .row { grid-template-columns:1fr 1fr; } }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+  .chips button { font:inherit; font-size:.88rem; padding:5px 11px; border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:5px; cursor:pointer; }
+  .chips button:hover { background:#e5f1f6; }
+  fieldset { border:0; padding:0; margin:0; } legend { padding:0; margin-bottom:6px; }
+  .flags { display:grid; grid-template-columns:repeat(3,1fr); gap:6px 12px; }
+  .flags label { color:var(--ink); font-size:.95rem; display:flex; gap:7px; align-items:center; }
+  .flags input { width:auto; margin:0; }
+  #go { width:100%; margin-top:20px; padding:12px; font:inherit; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:5px; cursor:pointer; }
+  #go:disabled { opacity:.6; cursor:wait; }
+  .badge { border-radius:6px; padding:16px 20px; color:#fff; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+  .badge strong { font-size:2rem; line-height:1.1; }
+  .High { background:var(--high); } .Medium { background:var(--medium); color:var(--ink); } .Low { background:var(--low); }
+  .critical { background:#fff; color:var(--high); font-weight:700; padding:5px 12px; border-radius:4px; }
+  .note { background:#f4f6f8; border-left:4px solid var(--accent); padding:9px 12px; margin:12px 0 0; font-size:.94rem; }
+  .probs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; }
+  .probs b { display:block; font-size:1.7rem; font-variant-numeric:tabular-nums; } .probs span { color:var(--soft); font-size:.9rem; }
+  ul { list-style:none; margin:0; padding:0; } li { padding:8px 0; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:14px; }
+  li:first-child { border-top:0; } li .dir { white-space:nowrap; font-size:.9rem; }
+  .up { color:var(--high); } .down { color:var(--low); }
+  #error { color:var(--high); margin:12px 0 0; } .muted { color:var(--soft); } blockquote { margin:0 0 8px; }
+</style>
+</head>
+<body>
+<header><h1>Crash Severity Dispatch</h1><p>Advice for the dispatcher. Priority can be raised by the system, never lowered.</p></header>
+<main>
+<section>
+  <form id="form">
+    <div class="block">
+      <h2>Where and when</h2>
+      <div class="chips" id="places"></div>
+      <div class="row">
+        <label>Latitude<input id="latitude" type="number" step="any" required></label>
+        <label>Longitude<input id="longitude" type="number" step="any" required></label>
+        <label>Time (UK)<input id="time" type="datetime-local"></label>
+      </div>
+    </div>
+    <div class="block">
+      <h2>The call</h2>
+      <label>What the caller says (English)<textarea id="transcript" maxlength="20000"></textarea></label>
+      <label>or a recording, used instead of the text<input id="audio" type="file" accept="audio/*"></label>
+      <p class="note" id="stub" hidden></p>
+    </div>
+    <div class="block">
+      <h2>Facts set by the dispatcher</h2>
+      <div class="row" id="facts"></div>
+    </div>
+    <fieldset class="block"><legend>Red flags: any of them makes the call High and critical</legend><div class="flags" id="flags"></div></fieldset>
+    <button id="go">Assess the call</button>
+    <p id="error" role="alert" hidden></p>
+  </form>
+</section>
+<section aria-live="polite">
+  <p id="empty" class="muted">Choose a place, describe the call and press “Assess the call”. The priority appears here.</p>
+  <div id="result" hidden>
+    <div class="badge" id="badge"><div>Priority<br><strong id="priority"></strong></div><span class="critical" id="critical">CRITICAL</span></div>
+    <p class="note" id="escalated"></p>
+    <div class="probs"><div><b id="p_ksi"></b><span>someone killed or seriously injured</span></div><div><b id="p_fatal"></b><span>someone dies</span></div></div>
+    <div class="block" id="heard" style="margin-top:20px"><h2>What the system understood</h2><blockquote id="said"></blockquote><ul id="understood"></ul></div>
+    <div class="block" style="margin-top:20px"><h2>Main reasons for the injury risk</h2><ul id="reasons"></ul></div>
+    <div class="block"><h2>Road at this location</h2><p id="road" style="margin:0"></p></div>
+  </div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const PLACES = [["M6 near Preston", 53.7956, -2.6806], ["Central Manchester", 53.4808, -2.2426],
+                ["Central Liverpool", 53.4084, -2.9916], ["Central London", 51.5074, -0.1278]];
+const FACTS = {n_vehicles: "Vehicles", has_motorcycle: "Motorcycle", has_bicycle: "Bicycle", has_hgv: "Lorry (HGV)",
+               has_bus: "Bus or coach", pedestrian_involved: "Pedestrian"};
+const FLAGS = {unconscious: "Unconscious", not_breathing: "Not breathing", not_moving: "Not moving",
+               bleeding: "Bleeding", trapped: "Trapped", fire: "Fire"};
+// STATS19 codes in plain words
+const ROAD_TYPE = {1: "roundabout", 2: "one-way street", 3: "dual carriageway", 6: "single carriageway", 7: "slip road"};
+const ROAD_CLASS = {1: "motorway", 2: "A road (motorway standard)", 3: "A road", 4: "B road", 5: "C road", 6: "unclassified road"};
+const AREA = {1: "urban area", 2: "rural area"};
+const JUNCTION = {0: "not at a junction", 13: "T or staggered junction", 16: "crossroads", 17: "junction with more than 4 arms",
+                  18: "private drive", 19: "other junction"};
+const DAYS = ["", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+function inWords(feature, value) {
+  if (feature in FACTS) return FACTS[feature] + ": " + (value === "unknown" ? "not mentioned" : value);
+  switch (feature) {
+    case "hour": return "Time of day: " + String(value).padStart(2, "0") + ":00 to " + String(value).padStart(2, "0") + ":59";
+    case "day_of_week": return "Day: " + DAYS[value];
+    case "is_weekend": return value ? "Weekend" : "Weekday";
+    case "month": return "Month: " + MONTHS[value];
+    case "is_dark": return value ? "Dark outside" : "Daylight";
+    case "speed_limit": return "Speed limit: " + value + " mph";
+    case "road_type": return "Road type: " + (ROAD_TYPE[value] || "unknown");
+    case "first_road_class": return "Road class: " + (ROAD_CLASS[value] || "unknown");
+    case "urban_or_rural_area": return "Location: " + (AREA[value] || "unknown");
+    case "junction_detail": return "Junction: " + (JUNCTION[value] || "unknown");
+    default: return feature.replaceAll("_", " ") + ": " + value;
+  }
+}
+function element(tag, text, cls) { const e = document.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; }
+function show(id, on) { $(id).hidden = !on; }
+const percent = p => (100 * p).toFixed(1) + "%";
+
+// Build the form
+for (const [name, lat, lon] of PLACES) {
+  const b = element("button", name); b.type = "button";
+  b.onclick = () => { $("latitude").value = lat; $("longitude").value = lon; };
+  $("places").append(b);
+}
+for (const [field, name] of Object.entries(FACTS)) {
+  const label = element("label", name), select = element("select", "");
+  select.id = field;
+  for (const v of field === "n_vehicles" ? ["unknown", "1", "2", "3+"] : ["unknown", "yes", "no"])
+    select.append(new Option(v === "unknown" ? "not set" : v, v));
+  label.append(select); $("facts").append(label);
+}
+for (const [flag, name] of Object.entries(FLAGS)) {
+  const label = element("label", ""), box = element("input", "");
+  box.type = "checkbox"; box.value = flag; label.append(box, name); $("flags").append(label);
+}
+$("places").firstChild.click();
+$("time").value = new Date().toLocaleString("sv-SE", {timeZone: "Europe/London"}).slice(0, 16).replace(" ", "T");
+
+fetch("/health").then(r => r.json()).then(h => {
+  const missing = [];
+  if (h.fact_extraction === "stub") missing.push("Facts are not read from the text yet: set them by hand below.");
+  if (h.speech_to_text !== "ready") { missing.push("Recordings are not supported yet."); $("audio").disabled = true; }
+  $("stub").textContent = missing.join(" "); show("stub", missing.length > 0);
+}).catch(() => {});
+
+function send(call) {
+  const file = $("audio").files[0], text = $("transcript").value.trim();
+  if (file) {
+    const form = new FormData();
+    form.append("audio", file);
+    form.append("latitude", call.latitude); form.append("longitude", call.longitude);
+    if (call.time) form.append("time", call.time);
+    form.append("caller_facts", JSON.stringify(call.caller_facts));
+    call.red_flags.forEach(f => form.append("red_flags", f));
+    return fetch("/predict/audio", {method: "POST", body: form});
+  }
+  const json = body => ({method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  return text ? fetch("/predict/text", json({...call, transcript: text})) : fetch("/predict", json(call));
+}
+
+$("form").onsubmit = async event => {
+  event.preventDefault();
+  const call = {latitude: Number($("latitude").value), longitude: Number($("longitude").value), time: $("time").value || null,
+                caller_facts: Object.fromEntries(Object.keys(FACTS).map(f => [f, $(f).value])),
+                red_flags: [...document.querySelectorAll("#flags input:checked")].map(b => b.value)};
+  $("go").disabled = true; $("go").textContent = "Assessing…"; show("error", false);
+  try {
+    const response = await send(call);
+    const body = await response.json().catch(() => ({detail: "The server had an internal error."}));
+    if (!response.ok) throw new Error(Array.isArray(body.detail) ? body.detail.map(d => d.loc.at(-1) + ": " + d.msg).join("; ") : body.detail);
+    render(body);
+  } catch (error) {
+    show("result", false); show("empty", true);   // never leave an old priority next to a new call
+    $("error").textContent = error instanceof TypeError ? "The server does not answer. Is it running?" : error.message;
+    show("error", true);
+  } finally { $("go").disabled = false; $("go").textContent = "Assess the call"; }
+};
+
+function render(r) {
+  show("empty", false); show("result", true);
+  $("badge").className = "badge " + r.priority; $("priority").textContent = r.priority;
+  show("critical", r.critical);
+  const flags = r.red_flags.map(f => FLAGS[f].toLowerCase()).join(", ");
+  const why = r.escalated_by === "red_flags" ? "Raised to High because of red flags: " + flags + "."
+            : r.escalated_by === "critical" ? "Raised to High because the risk of death is among the highest 10% of calls."
+            : flags ? "Critical because of red flags: " + flags + "."
+            : r.critical ? "Critical: the risk of death is among the highest 10% of calls." : "";
+  $("escalated").textContent = why; show("escalated", why !== "");
+  $("p_ksi").textContent = percent(r.p_ksi); $("p_fatal").textContent = percent(r.p_fatal);
+
+  show("heard", r.transcript !== undefined);
+  if (r.transcript !== undefined) {
+    $("said").textContent = "“" + r.transcript + "”";
+    const found = r.extracted, quote = k => found.evidence?.[k] ? "“" + found.evidence[k] + "”" : "";
+    const items = [...Object.entries(found.caller_facts).map(([k, v]) => [inWords(k, v), quote(k)]),
+                   ...found.red_flags.map(f => ["Red flag: " + FLAGS[f].toLowerCase(), quote(f)])];
+    $("understood").replaceChildren(...(items.length ? items : [["No facts were taken from the text.", ""]]).map(([a, b]) => {
+      const li = element("li", a); li.append(element("span", b, "muted")); return li; }));
+  }
+  $("reasons").replaceChildren(...r.top3.map(t => {
+    const li = element("li", inWords(t.feature, t.value));
+    li.append(element("span", t.effect === "+" ? "▲ raises risk" : "▼ lowers risk", "dir " + (t.effect === "+" ? "up" : "down")));
+    return li;
+  }));
+  const d = r.road;
+  $("road").textContent = [ROAD_CLASS[d.first_road_class], ROAD_TYPE[d.road_type], d.speed_limit > 0 ? d.speed_limit + " mph" : "",
+    AREA[d.urban_or_rural_area], JUNCTION[d.junction_detail]].filter(Boolean).join(", ")
+    + ". Taken from the nearest past crash, " + Math.round(d.lookup_distance_m) + " m away.";
+}
+</script>
+</body>
+</html>
