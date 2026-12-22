@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
     log.info("Loading the models, this can take up to 30 seconds...")
     predict_call(53.4808, -2.2426, "2026-12-08T08:10")
     log.info("Models are ready.")
+    audio_bridge.preload_whisper()
     yield
 
 

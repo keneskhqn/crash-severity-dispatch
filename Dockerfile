@@ -15,6 +15,10 @@ CMD ["python", "-m", "pytest", "-q"]
 FROM base AS service
 RUN useradd --create-home app
 USER app
+# Whisper "small" (~480 MB) is downloaded into the image, so the service needs no internet for audio
+ENV HF_HOME=/home/app/.cache/huggingface
+RUN python -c "from faster_whisper import download_model; download_model('small')"
+ENV HF_HUB_OFFLINE=1
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=90s \
   CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
