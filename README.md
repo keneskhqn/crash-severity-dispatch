@@ -21,6 +21,7 @@ Open Government Licence.
 
 ```
 call audio ──► Whisper ──► fact extraction ──► caller facts (vehicles, motorcycle, pedestrian, ...)
+                                            ├──► optional facts (people hurt, left the road, ...)
                                             └──► red flags (unconscious, not breathing, trapped, ...)
 location   ──► road lookup (nearest past collisions) ──► road type, speed limit, urban/rural, junction
 time       ──► hour, weekday, month, darkness (sunrise/sunset), weather
@@ -32,18 +33,39 @@ time       ──► hour, weekday, month, darkness (sunrise/sunset), weather
 ```
 
 - **Priority bands** (set on validation 2024): High = the 20% of calls with the highest risk,
-  Medium = the next 30%, Low = the remaining 50%.
+  Medium = the next 35%, Low = the remaining 45%.
 - **Critical flag** (set on validation 2024): the 10% of calls with the highest death risk. A critical call
   is raised to High.
 - **Red flags** from the caller (unconscious, not breathing, not moving, bleeding, trapped, fire) set the call to
   High and critical. STATS19 has no data on the state of the people hurt, so these are rules, not model features.
 - **Escalate only:** the system can raise a call above the priority given by the dispatch protocol,
   never lower it. The dispatcher always makes the final decision.
+- **Optional facts** (models v2): number of people hurt, a vehicle left the road, someone hurt in a car, an elderly
+  person hurt. Nobody has to ask: a caller in panic skips them and the models work as before, a calm witness makes
+  the estimate more accurate.
 - Every call is scored on the CRASH injury-recording scale, and the police force is never shown as a reason.
 
 ## Results
 
-Test year 2025 (101,507 collisions, 26.2% KSI), never used for training, tuning or calibration
+### Models v2, used by the service
+
+Test year 2025 (`notebooks/11_v2_service.ipynb`, `reports/final_test_v2_2025.json`). v2 = v1 + the four optional facts.
+This is the **second** use of 2025: v1 was tested on it first. v2 was designed and chosen on validation 2024.
+
+| Call | KSI ROC-AUC, v1 → v2 | Death ROC-AUC, v1 → v2 | Deaths in High, v1 → v2 |
+| --- | --- | --- | --- |
+| Panic: 70% of basic facts unknown, no optional facts | 0.631 → 0.630 | 0.748 → 0.746 | 49.2% → 46.9% |
+| Basic facts known, no optional facts | 0.678 → 0.677 | 0.798 → 0.797 | 65.4% → 64.6% |
+| Partial: 30% basic and 50% optional unknown, 10% of optional answers wrong | 0.657 → 0.669 | 0.780 → 0.793 | 59.4% → 63.1% |
+| Calm witness: everything known | 0.678 → **0.703** | 0.798 → **0.842** | 65.4% → **74.5%** |
+
+High holds 19–27% of calls in all rows. In an everyday mix of answers Low receives 20.8% of the KSI collisions (21.7% in v1). The Low
+band was set to 45% after a first run with 50% sent 25.6% of them there on 2025; the threshold itself comes from 2024. The shares of unknown and wrong answers are
+assumptions: there are no data on real callers, and the facts themselves come from the police record.
+
+### Models v1
+
+Test year 2025 (101,507 collisions, 26.2% KSI), not used for training, tuning or calibration
 (`notebooks/07_final_test.ipynb`, `reports/final_test_2025.json`):
 
 | Model | PR-AUC | ROC-AUC | Calls flagged to catch as many KSI as the rule |
@@ -53,10 +75,10 @@ Test year 2025 (101,507 collisions, 26.2% KSI), never used for training, tuning 
 | Logistic Regression | 0.417 | 0.665 | 43.5% |
 | Random Forest | 0.432 | 0.676 | 43.1% |
 | CatBoost, police-recorded road features | 0.440 | 0.682 | 42.1% |
-| **CatBoost, road features from the lookup (service)** | **0.425** | **0.677** | **45.0%** |
+| **CatBoost, road features from the lookup (v1)** | **0.425** | **0.677** | **45.0%** |
 
 The first five use the road as recorded by the police after the crash; the service only has the location at call
-time. Priority bands of the service on 2025, with the thresholds fixed on 2024:
+time. Priority bands of v1 on 2025 (20/30/50 target), with the thresholds fixed on 2024:
 
 | Band | Share of calls | KSI share in band | Share of all KSI | Lift |
 | --- | --- | --- | --- | --- |
@@ -65,7 +87,7 @@ time. Priority bands of the service on 2025, with the thresholds fixed on 2024:
 | Low | 36.9% | 14.7% | 20.6% | 0.56× |
 
 Mean predicted probability 26.4% against 26.2% observed (Brier 0.178). With 30% of the caller facts unknown,
-PR-AUC is 0.403. Even the full police report only raises validation ROC-AUC from 0.694 to 0.718
+PR-AUC is 0.403. Details of the first vehicle from the police report raise validation ROC-AUC from 0.694 to 0.718
 (Experiment 1), so severity is only moderately predictable from what is known at call time.
 
 **Death-risk model** (`notebooks/08_fatal_model.ipynb`, `reports/fatal_test_2025.json`). Death (1.43% of
@@ -91,6 +113,7 @@ data/            raw/ processed/ audio/                    (not tracked by git)
 notebooks/       01 EDA · 02 baselines · 03 CatBoost · 04 calibration and priority bands
                  05 road lookup (Experiment 2) · 06 at call vs full report (Experiment 1)
                  07 final test on 2025 · 08 death-risk model and critical flag
+                 10 models v2 with optional facts · 11 v2 calibration and test 2025
 models/          trained models, calibration and the road lookup table used by the service
 reports/figures/ figures for the report
 docs/            architecture figure
@@ -100,7 +123,8 @@ src/
   tracking.py    MLflow setup
   data/          download, three tables joined into one row per collision (make_dataset.py)
   features/      cleaning, year split, hiding caller facts, road lookup, call-time features
-                 (time, darkness), witness facts (Experiment 1), weather from Open-Meteo (planned)
+                 (time, darkness), witness facts (Experiment 1), optional facts
+                 (extra_facts.py), weather from Open-Meteo (planned)
   models/        baselines, metrics, escalation rules (rules.py), prediction interface for the API (predict.py)
   audio/         Whisper, fact extraction by keywords with negation handling, test calls (planned)
   api/           FastAPI service and demo page (planned)
@@ -131,10 +155,10 @@ pip install -r requirements.txt
 
 2. Notebooks, from the `notebooks/` folder, in this order:
 
-   **01 → 02 → 03 → 05 → 04 → 06 → 07 → 08**
+   **01 → 02 → 03 → 05 → 04 → 06 → 07 → 08 → 10 → 11**
 
    04 needs the lookup-trained model from 05; 07 uses the frozen models and runs the final test; 08 trains the
-   death-risk model and tests it on 2025. 03, 05 and 08 train the models and overwrite the files in `models/`
+   death-risk model and tests it on 2025. 10 trains the v2 models, 11 calibrates and tests them. 03, 05, 08 and 10 train models and overwrite the files in `models/`
    (03 takes about 30 minutes because of the Optuna search).
 
 3. Tests and experiment runs:
@@ -148,10 +172,13 @@ pip install -r requirements.txt
 
 | File | What it is | Made by |
 | --- | --- | --- |
-| `catboost_lookup_v1.cbm` / `.json` | **model used by the service**: CatBoost trained with road features from the lookup | 05 |
+| `catboost_lookup_v2.cbm` / `.json` | **KSI model used by the service** (24 features) | 10, 11 |
+| `catboost_lookup_v2_calibration.json` | its calibration curve and priority-band thresholds | 11 |
+| `catboost_fatal_v2.cbm` / `.json` | **death-risk model used by the service** and the critical threshold | 10, 11 |
+| `catboost_lookup_v1.cbm` / `.json` | KSI model v1: CatBoost trained with road features from the lookup | 05 |
 | `catboost_lookup_v1_calibration.json` | isotonic calibration curve and priority-band thresholds | 04 |
 | `road_lookup.parquet` | coordinates and road features of all 2021–2025 collisions, searched at call time | 05 |
-| `catboost_fatal_v1.cbm` / `.json` | **death-risk model used by the service** and the critical threshold | 08 |
+| `catboost_fatal_v1.cbm` / `.json` | death-risk model v1 | 08 |
 | `catboost_v1.cbm` / `.json` | CatBoost trained with police-recorded road features; its settings are reused in 05, 06 and 08 | 03 |
 
 The `.json` files hold the features, settings, validation metrics and the MLflow run ID, which the API returns
@@ -163,33 +190,34 @@ as `model_version` (KSI model) and `fatal_model_version` (death-risk model).
 from src.models.predict import predict_call
 
 predict_call(latitude=53.7956, longitude=-2.6806, time="2026-12-12T02:15",
-             caller_facts={"n_vehicles": "1", "has_motorcycle": "yes"},
+             caller_facts={"n_vehicles": "1", "has_motorcycle": "yes", "left_carriageway": "yes"},
              weather_conditions=None, road_surface_conditions=None, red_flags=["trapped"])
 ```
 
 ```json
 {
-  "p_ksi": 0.6071,
-  "p_fatal": 0.1422,
+  "p_ksi": 0.6296,
+  "p_fatal": 0.1924,
   "priority": "High",
   "critical": true,
   "red_flags": ["trapped"],
   "escalated_by": null,
   "top3": [
-    {"feature": "has_motorcycle", "value": "yes", "effect": "+", "shap": 0.6866},
-    {"feature": "n_vehicles", "value": "1", "effect": "+", "shap": 0.3135},
-    {"feature": "hour", "value": 2, "effect": "+", "shap": 0.1952}
+    {"feature": "has_motorcycle", "value": "yes", "effect": "+", "shap": 0.7435},
+    {"feature": "n_vehicles", "value": "1", "effect": "+", "shap": 0.2673},
+    {"feature": "hour", "value": 2, "effect": "+", "shap": 0.2018}
   ],
-  "model_version": "6eac564a3ba04d528137661da729d703",
-  "fatal_model_version": "bb8d8947fa4e4626afa81786d12d67d3",
+  "model_version": "3311708186d54080a160cffee7c0ee7e",
+  "fatal_model_version": "c872baa8f685450b990c95005e00404a",
   "road": {"road_type": 3, "speed_limit": 70, "first_road_class": 1, "urban_or_rural_area": 2,
            "junction_detail": 0, "police_force": 4, "lookup_distance_m": 89.8},
-  "features": {"...": "all 20 model features, as used for this call"}
+  "features": {"...": "all 24 model features, as used for this call"}
 }
 ```
 
 - `time` without a timezone is taken as UK local time.
 - Caller facts that are missing become `"unknown"`; allowed values are in `src/schema.py`.
+- The optional facts (`OPTIONAL_FIELDS`) go into the same `caller_facts`. Facts nobody mentioned are never shown as reasons.
 - Missing weather and road surface become the most common values (fine, dry).
 - `priority` is the final priority. `escalated_by` is `"critical"` or `"red_flags"` when that raised the call
   above its KSI band, otherwise `null` (here the call was High already). The top-3 reasons explain `p_ksi`.

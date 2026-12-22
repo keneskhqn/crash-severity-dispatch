@@ -27,7 +27,7 @@ from astral import Observer
 from astral.sun import sun
 
 from src.features.lookup import road_features
-from src.schema import CALLER_FIELDS, UNKNOWN
+from src.schema import ALL_CALLER_FIELDS, UNKNOWN
 
 UK_TIME = ZoneInfo("Europe/London")
 CRASH_RECORDING = 1  # collision_injury_based for every call: injury-based (CRASH) recording
@@ -67,12 +67,12 @@ def build_call_features(latitude: float, longitude: float, time, caller_facts: d
     t = parse_time(time)
     road = road_features(latitude, longitude)
     caller_facts = caller_facts or {}
-    unknown_fields = set(caller_facts) - set(CALLER_FIELDS)
+    unknown_fields = set(caller_facts) - set(ALL_CALLER_FIELDS)
     if unknown_fields:
-        raise ValueError(f"unknown caller facts: {sorted(unknown_fields)}, expected {list(CALLER_FIELDS)}")
+        raise ValueError(f"unknown caller facts: {sorted(unknown_fields)}, expected {list(ALL_CALLER_FIELDS)}")
 
     return {
-        **{f: caller_facts.get(f, UNKNOWN) for f in CALLER_FIELDS},
+        **{f: caller_facts.get(f, UNKNOWN) for f in ALL_CALLER_FIELDS},
         **road,
         **time_features(t),
         "is_dark": is_dark(latitude, longitude, t),

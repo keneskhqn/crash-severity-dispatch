@@ -8,12 +8,12 @@ From a call (what the API should use):
     -> {"p_ksi": 0.41, "p_fatal": 0.03, "priority": "High", "critical": True, "red_flags": ["trapped"],
         "escalated_by": "red_flags", "top3": [...], "road": {...}, "model_version": "<MLflow run id>", ...}
 
-From ready-made features (all 20 model features): `predict(features)`.
+From ready-made features (all 24 model features): `predict(features)`.
 
-Two models on the same 20 features:
-- KSI model (MODEL_NAME): p_ksi -> priority band and the top-3 reasons. Files from notebooks 03, 05, 04:
+Two models on the same 24 features (v2: 20 at-call features + 4 optional caller facts):
+- KSI model (MODEL_NAME): p_ksi -> priority band and the top-3 reasons. Files from notebooks 10 and 11:
   models/<MODEL_NAME>.cbm / .json / _calibration.json, models/road_lookup.parquet
-- death-risk model (FATAL_MODEL_NAME): p_fatal -> critical flag. Files from notebook 08:
+- death-risk model (FATAL_MODEL_NAME): p_fatal -> critical flag. Files from notebooks 10 and 11:
   models/<FATAL_MODEL_NAME>.cbm / .json
 A critical call or a red flag raises the priority to High, never lowers it (src/models/rules.py).
 """
@@ -28,10 +28,10 @@ from src.config import MODELS_DIR
 from src.features.call_features import build_call_features
 from src.features.lookup import LOOKUP_FIELDS
 from src.models.rules import escalate
-from src.schema import CALLER_FIELDS, RED_FLAGS, SERVICE_FIELDS, UNKNOWN
+from src.schema import ALL_CALLER_FIELDS, RED_FLAGS, SERVICE_FIELDS, UNKNOWN
 
-MODEL_NAME = "catboost_lookup_v1"
-FATAL_MODEL_NAME = "catboost_fatal_v1"
+MODEL_NAME = "catboost_lookup_v2"
+FATAL_MODEL_NAME = "catboost_fatal_v2"
 NOT_A_REASON = set(SERVICE_FIELDS)
 META_FILE = MODELS_DIR / f"{MODEL_NAME}.json"
 CALIBRATION_FILE = MODELS_DIR / f"{MODEL_NAME}_calibration.json"
@@ -43,8 +43,8 @@ def _load():
     """Load model, metadata and calibration once, on first use."""
     for f in (META_FILE, CALIBRATION_FILE):
         if not f.exists():
-            raise FileNotFoundError(f"{f} not found. Run notebooks/03_catboost.ipynb, 05_lookup.ipynb and "
-                                    f"04_calibration.ipynb first.")
+            raise FileNotFoundError(f"{f} not found. Run notebooks/10_models_v2.ipynb and "
+                                    f"11_v2_service.ipynb first.")
     meta = json.loads(META_FILE.read_text())
     calibration = json.loads(CALIBRATION_FILE.read_text())
     model = CatBoostClassifier().load_model(MODELS_DIR / meta["model_file"])
@@ -55,7 +55,7 @@ def _load():
 def _load_fatal():
     """Death-risk model and its metadata (critical threshold), once, on first use."""
     if not FATAL_META_FILE.exists():
-        raise FileNotFoundError(f"{FATAL_META_FILE} not found. Run notebooks/08_fatal_model.ipynb first.")
+        raise FileNotFoundError(f"{FATAL_META_FILE} not found. Run notebooks/10_models_v2.ipynb and 11_v2_service.ipynb first.")
     meta = json.loads(FATAL_META_FILE.read_text())
     model = CatBoostClassifier().load_model(MODELS_DIR / meta["model_file"])
     return model, meta
@@ -65,16 +65,16 @@ def validate_facts(facts: dict, features: list[str]) -> dict:
     """Caller facts may be missing (-> 'unknown'); every other feature is required and must be a whole
     number (STATS19 code, speed in mph, hour, ...)."""
     clean = {}
-    for field, allowed in CALLER_FIELDS.items():
+    for field, allowed in ALL_CALLER_FIELDS.items():
         value = str(facts.get(field, UNKNOWN))
         if value not in allowed:
             raise ValueError(f"{field}={value!r}, expected one of {allowed}")
         clean[field] = value
-    missing = [f for f in features if f not in CALLER_FIELDS and f not in facts]
+    missing = [f for f in features if f not in ALL_CALLER_FIELDS and f not in facts]
     if missing:
         raise ValueError(f"missing features: {missing}")
     for f in features:
-        if f in CALLER_FIELDS:
+        if f in ALL_CALLER_FIELDS:
             continue
         value = facts[f]
         if isinstance(value, bool) or float(value) != int(float(value)):
@@ -99,7 +99,7 @@ def priority_from_p(p_ksi: float, thresholds: dict) -> str:
 def predict(facts: dict, red_flags=None) -> dict:
     """facts: caller facts + road/time/condition fields -> calibrated KSI probability, death probability,
     final priority (KSI band, raised to High by the critical flag or a red flag) and the three features
-    that moved the KSI prediction most (SHAP values, '+' raises the risk), leaving out NOT_A_REASON."""
+    that moved the KSI prediction most (SHAP values, '+' raises the risk), leaving out NOT_A_REASON and facts nobody mentioned."""
     model, meta, calibration = _load()
     fatal_model, fatal_meta = _load_fatal()
     features = meta["features"]
@@ -112,7 +112,8 @@ def predict(facts: dict, red_flags=None) -> dict:
     critical = p_fatal >= fatal_meta["critical"]["threshold"]
 
     shap = model.get_feature_importance(Pool(X, cat_features=meta["cat_features"]), type="ShapValues")[0, :-1]
-    top = [i for i in np.argsort(-np.abs(shap)) if features[i] not in NOT_A_REASON][:3]
+    top = [i for i in np.argsort(-np.abs(shap))
+           if features[i] not in NOT_A_REASON and clean[features[i]] != UNKNOWN][:3]
     top3 = [{"feature": features[i], "value": clean[features[i]],
              "effect": "+" if shap[i] > 0 else "-", "shap": round(float(shap[i]), 4)} for i in top]
 
@@ -143,7 +144,7 @@ def model_info() -> dict:
     _, meta, calibration = _load()
     _, fatal_meta = _load_fatal()
     return {"model_version": meta["mlflow_run_id"], "model_file": meta["model_file"],
-            "features": meta["features"], "caller_fields": {k: v for k, v in CALLER_FIELDS.items()},
+            "features": meta["features"], "caller_fields": {k: v for k, v in ALL_CALLER_FIELDS.items()},
             "red_flags": RED_FLAGS, "thresholds": calibration["thresholds"], "val_metrics": meta["val_metrics"],
             "val_bands": calibration["val_bands"],
             "fatal_model": {"model_version": fatal_meta["mlflow_run_id"], "model_file": fatal_meta["model_file"],

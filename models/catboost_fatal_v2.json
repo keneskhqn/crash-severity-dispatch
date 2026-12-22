@@ -1,0 +1,132 @@
+{
+  "model_file": "catboost_fatal_v2.cbm",
+  "status": "used by the service",
+  "mlflow_run_id": "c872baa8f685450b990c95005e00404a",
+  "target": "fatal",
+  "features": [
+    "n_vehicles",
+    "has_motorcycle",
+    "has_bicycle",
+    "has_hgv",
+    "has_bus",
+    "pedestrian_involved",
+    "road_type",
+    "speed_limit",
+    "first_road_class",
+    "urban_or_rural_area",
+    "junction_detail",
+    "hour",
+    "day_of_week",
+    "is_weekend",
+    "month",
+    "is_dark",
+    "weather_conditions",
+    "road_surface_conditions",
+    "police_force",
+    "collision_injury_based",
+    "n_casualties",
+    "left_carriageway",
+    "hurt_in_car",
+    "elderly_casualty"
+  ],
+  "cat_features": [
+    "n_vehicles",
+    "has_motorcycle",
+    "has_bicycle",
+    "has_hgv",
+    "has_bus",
+    "pedestrian_involved",
+    "road_type",
+    "first_road_class",
+    "urban_or_rural_area",
+    "junction_detail",
+    "day_of_week",
+    "weather_conditions",
+    "road_surface_conditions",
+    "police_force",
+    "collision_injury_based",
+    "n_casualties",
+    "left_carriageway",
+    "hurt_in_car",
+    "elderly_casualty"
+  ],
+  "hide_rate": 0.2,
+  "extra_unknown": 0.5,
+  "extra_wrong": 0.1,
+  "params": {
+    "depth": 6,
+    "max_ctr_complexity": 3,
+    "learning_rate": 0.06594556597010989,
+    "l2_leaf_reg": 4.666963767236923,
+    "random_strength": 1.5304852121831465,
+    "bagging_temperature": 0.046450412719997725
+  },
+  "trees": 881,
+  "val_by_call": {
+    "Panic": {
+      "ROC v1": 0.7478911697844037,
+      "ROC v2": 0.7436996440035372,
+      "gain": -0.004191525780866567,
+      "gain low": -0.006204809989545293,
+      "gain high": -0.0018287868405044072,
+      "PR v1": 0.0490762895757432,
+      "PR v2": 0.05119609418799601,
+      "caught in top 20% v1": 0.521970705725699,
+      "caught in top 20% v2": 0.5246338215712384
+    },
+    "No extra answers": {
+      "ROC v1": 0.794894962881497,
+      "ROC v2": 0.7927624356869953,
+      "gain": -0.002132527194501632,
+      "gain low": -0.00420482559507365,
+      "gain high": -0.0005153415664729962,
+      "PR v1": 0.08541149576564738,
+      "PR v2": 0.08950983238398508,
+      "caught in top 20% v1": 0.5945406125166445,
+      "caught in top 20% v2": 0.6025299600532623
+    },
+    "Severe crash, fewer answers": {
+      "ROC v1": 0.794894962881497,
+      "ROC v2": 0.7959651709525573,
+      "gain": 0.0010702080710602857,
+      "gain low": -0.0021957111556353353,
+      "gain high": 0.004481083654394105,
+      "PR v1": 0.08541149576564738,
+      "PR v2": 0.0873022214124985,
+      "caught in top 20% v1": 0.5945406125166445,
+      "caught in top 20% v2": 0.5905459387483355
+    },
+    "Partial": {
+      "ROC v1": 0.7743524278993048,
+      "ROC v2": 0.7860212428866873,
+      "gain": 0.011668814987382481,
+      "gain low": 0.006734577298789432,
+      "gain high": 0.016928190707548255,
+      "PR v1": 0.06985232065646317,
+      "PR v2": 0.07555312785967098,
+      "caught in top 20% v1": 0.5672436750998668,
+      "caught in top 20% v2": 0.5945406125166445
+    },
+    "Calm witness": {
+      "ROC v1": 0.794894962881497,
+      "ROC v2": 0.837772829676844,
+      "gain": 0.042877866795347,
+      "gain low": 0.03801417096285119,
+      "gain high": 0.048826491833978476,
+      "PR v1": 0.08541149576564738,
+      "PR v2": 0.10762147966443415,
+      "caught in top 20% v1": 0.5945406125166445,
+      "caught in top 20% v2": 0.6984021304926764
+    }
+  },
+  "val_metrics": {
+    "roc_auc": 0.793601088412253,
+    "pr_auc": 0.07998106974311564,
+    "brier": 0.014188800367511013
+  },
+  "critical": {
+    "threshold": 0.03533727468269136,
+    "share_of_calls": 0.1,
+    "set_on": "validation 2024, everyday mix of answers"
+  }
+}
