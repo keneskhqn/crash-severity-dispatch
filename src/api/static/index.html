@@ -68,6 +68,8 @@
     <div class="block">
       <h2>Facts set by the dispatcher</h2>
       <div class="row" id="facts"></div>
+      <details style="margin-top:12px"><summary>More details, only if there is time</summary>
+        <div class="row" id="optional" style="margin-top:8px"></div></details>
     </div>
     <fieldset class="block"><legend>Red flags: any of them makes the call High and critical</legend><div class="flags" id="flags"></div></fieldset>
     <button id="go">Assess the call</button>
@@ -92,6 +94,9 @@ const PLACES = [["M6 near Preston", 53.7956, -2.6806], ["Central Manchester", 53
                 ["Central Liverpool", 53.4084, -2.9916], ["Central London", 51.5074, -0.1278]];
 const FACTS = {n_vehicles: "Vehicles", has_motorcycle: "Motorcycle", has_bicycle: "Bicycle", has_hgv: "Lorry (HGV)",
                has_bus: "Bus or coach", pedestrian_involved: "Pedestrian"};
+const OPTIONAL = {n_casualties: "People hurt", left_carriageway: "Left the road", hurt_in_car: "Someone hurt in a car",
+                  elderly_casualty: "Elderly person hurt (70+)"};
+const ALL_FACTS = {...FACTS, ...OPTIONAL};
 const FLAGS = {unconscious: "Unconscious", not_breathing: "Not breathing", not_moving: "Not moving",
                bleeding: "Bleeding", trapped: "Trapped", fire: "Fire"};
 // STATS19 codes in plain words
@@ -104,7 +109,7 @@ const DAYS = ["", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 const MONTHS = ["", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 function inWords(feature, value) {
-  if (feature in FACTS) return FACTS[feature] + ": " + (value === "unknown" ? "not mentioned" : value);
+  if (feature in ALL_FACTS) return ALL_FACTS[feature] + ": " + (value === "unknown" ? "not mentioned" : value);
   switch (feature) {
     case "hour": return "Time of day: " + String(value).padStart(2, "0") + ":00 to " + String(value).padStart(2, "0") + ":59";
     case "day_of_week": return "Day: " + DAYS[value];
@@ -129,12 +134,12 @@ for (const [name, lat, lon] of PLACES) {
   b.onclick = () => { $("latitude").value = lat; $("longitude").value = lon; };
   $("places").append(b);
 }
-for (const [field, name] of Object.entries(FACTS)) {
+for (const [field, name] of Object.entries(ALL_FACTS)) {
   const label = element("label", name), select = element("select", "");
   select.id = field;
-  for (const v of field === "n_vehicles" ? ["unknown", "1", "2", "3+"] : ["unknown", "yes", "no"])
+  for (const v of field === "n_vehicles" || field === "n_casualties" ? ["unknown", "1", "2", "3+"] : ["unknown", "yes", "no"])
     select.append(new Option(v === "unknown" ? "not set" : v, v));
-  label.append(select); $("facts").append(label);
+  label.append(select); $(field in OPTIONAL ? "optional" : "facts").append(label);
 }
 for (const [flag, name] of Object.entries(FLAGS)) {
   const label = element("label", ""), box = element("input", "");
@@ -168,7 +173,7 @@ function send(call) {
 $("form").onsubmit = async event => {
   event.preventDefault();
   const call = {latitude: Number($("latitude").value), longitude: Number($("longitude").value), time: $("time").value || null,
-                caller_facts: Object.fromEntries(Object.keys(FACTS).map(f => [f, $(f).value])),
+                caller_facts: Object.fromEntries(Object.keys(ALL_FACTS).map(f => [f, $(f).value])),
                 red_flags: [...document.querySelectorAll("#flags input:checked")].map(b => b.value)};
   $("go").disabled = true; $("go").textContent = "Assessing…"; show("error", false);
   try {
