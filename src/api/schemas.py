@@ -3,7 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, create_model
 
-from src.schema import CALLER_FIELDS, RED_FLAGS, UNKNOWN
+from src.schema import ALL_CALLER_FIELDS, RED_FLAGS, UNKNOWN
 
 RedFlag = Literal[tuple(RED_FLAGS)]
 
@@ -11,7 +11,7 @@ RedFlag = Literal[tuple(RED_FLAGS)]
 CallerFacts = create_model(
     "CallerFacts",
     __config__=ConfigDict(extra="forbid"),
-    **{field: (Literal[tuple(values)], UNKNOWN) for field, values in CALLER_FIELDS.items()},
+    **{field: (Literal[tuple(values)], UNKNOWN) for field, values in ALL_CALLER_FIELDS.items()},
 )
 
 
