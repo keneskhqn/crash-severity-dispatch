@@ -1,4 +1,6 @@
 """The HTTP service: normal calls, bad input, red flags, text and audio."""
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,6 +11,7 @@ M6_NIGHT = {"latitude": 53.7956, "longitude": -2.6806, "time": "2026-12-12T02:15
 LOW_CALL = {"latitude": 53.4808, "longitude": -2.2426, "time": "2026-12-08T08:10",
             "caller_facts": {"n_vehicles": "2", "has_motorcycle": "no"}}
 AUDIO = {"audio": ("call.wav", b"not really audio", "audio/wav")}
+os.environ["PRELOAD_WHISPER"] = "0"  # no 480 MB download during tests
 
 
 @pytest.fixture(scope="module")
@@ -119,3 +122,18 @@ def test_audio_errors(client, monkeypatch):
     assert client.post("/predict/audio", data=outside, files=AUDIO).status_code == 422
     bad_facts = {**M6_NIGHT, "caller_facts": '{"has_bus": "maybe"}'}
     assert client.post("/predict/audio", data=bad_facts, files=AUDIO).status_code == 422
+
+
+def test_v2_optional_facts_are_accepted(client):
+    facts = {"n_casualties": "3+", "left_carriageway": "yes", "hurt_in_car": "yes", "elderly_casualty": "no"}
+    r = client.post("/predict", json={**M6_NIGHT, "caller_facts": facts})
+    assert r.status_code == 200
+    assert {k: r.json()["features"][k] for k in facts} == facts
+    bad = client.post("/predict", json={**M6_NIGHT, "caller_facts": {"n_casualties": "many"}})
+    assert bad.status_code == 422
+
+
+def test_health_says_when_speech_to_text_is_missing(client, monkeypatch):
+    monkeypatch.setattr(audio_bridge, "speech_to_text_installed", lambda: False)
+    assert client.get("/health").json()["speech_to_text"] == "not_available"
+    assert client.post("/predict/audio", data=M6_NIGHT, files=AUDIO).status_code == 503
