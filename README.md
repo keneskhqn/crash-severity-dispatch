@@ -103,8 +103,8 @@ src/
                  (time, darkness), witness facts (Experiment 1), weather from Open-Meteo (planned)
   models/        baselines, metrics, escalation rules (rules.py), prediction interface for the API (predict.py)
   audio/         Whisper, fact extraction by keywords with negation handling, test calls (planned)
-  api/           FastAPI service and demo page (planned)
-tests/           year split, leakage, cleaning, road lookup, call features, rules, prediction; API tests (planned)
+  api/           FastAPI service (main.py), demo page (static/index.html), link to the audio part (audio_bridge.py)
+tests/           year split, leakage, cleaning, road lookup, call features, rules, prediction, API
 ```
 
 ## Setup
@@ -116,6 +116,42 @@ python -m venv .venv
 .venv\Scripts\activate          # Windows
 pip install -r requirements.txt
 ```
+
+## Run the service
+
+The trained models are in the repository, so no data download is needed. With Docker:
+
+```bash
+docker compose up --build
+```
+
+or without it, after the setup above:
+
+```bash
+uvicorn src.api.main:app
+```
+
+Open `http://localhost:8000` for the demo page or `http://localhost:8000/docs` for the API. The models are loaded
+at startup (up to 30 seconds); the service answers only after that.
+
+| Endpoint | Input | Output |
+| --- | --- | --- |
+| `POST /predict` | location, time, caller facts, red flags | prediction |
+| `POST /predict/text` | the same + `transcript` | transcript, extracted facts, prediction |
+| `POST /predict/audio` | form with an `audio` file + location, time | transcript, extracted facts, prediction |
+| `GET /model/info` | | model versions, thresholds, metrics |
+| `GET /health` | | `ready`, and whether the audio part is connected |
+
+```bash
+curl -X POST http://localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"latitude": 53.7956, "longitude": -2.6806, "time": "2026-12-12T02:15",
+       "caller_facts": {"n_vehicles": "1", "has_motorcycle": "yes"}, "red_flags": ["trapped"]}'
+```
+
+Wrong input (a place outside Great Britain, an unknown value) returns 422 with the reason. Caller facts set by the
+dispatcher replace the extracted ones; red flags from both are combined.
+
+To run the tests inside the container: `docker build --target test -t crash-test . && docker run --rm crash-test`.
 
 ## Reproduce
 
