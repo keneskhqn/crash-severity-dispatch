@@ -236,3 +236,10 @@ predict_call(latitude=53.7956, longitude=-2.6806, time="2026-12-12T02:15",
 
 `src/schema.py` defines the caller-reported fields, their allowed values and the red flag names. The fact
 extraction, the severity models and the API all use this file, so field names must not be changed without agreeing as a team.
+
+
+### Audio and fact extraction
+Rule-based extract_facts (keywords, number words, negation) on 50 hand-written call transcripts:
+field accuracy 1.000, red-flag recall 1.000, precision 1.000 (first version: 0.990 / 0.970).
+Whisper small on 8 own recordings: mean WER 0.106, facts from audio match typed text in 7 of 8 calls.
+Run: python -m src.audio.evaluate and python -m src.audio.evaluate_audio (MLflow: fact-extraction, audio-pipeline).
