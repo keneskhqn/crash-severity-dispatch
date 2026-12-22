@@ -1,10 +1,10 @@
-"""The prediction function the API calls. Skipped until notebooks 03, 05, 04 and 08 have created the model files."""
+"""The prediction function the API calls. Skipped until notebooks 10 and 11 have created the model files."""
 import pytest
 
 from src.models.predict import CALIBRATION_FILE, FATAL_META_FILE, META_FILE
 
 pytestmark = pytest.mark.skipif(not (META_FILE.exists() and CALIBRATION_FILE.exists() and FATAL_META_FILE.exists()),
-                                reason="run notebooks 03, 05, 04 and 08 first")
+                                reason="run notebooks 10 and 11 first")
 
 FACTS = {"road_type": 6, "speed_limit": 60, "first_road_class": 3, "urban_or_rural_area": 2,
          "junction_detail": 0, "hour": 2, "day_of_week": 7, "is_weekend": 1, "month": 11, "is_dark": 1,
@@ -116,3 +116,33 @@ def test_unknown_red_flag_is_rejected():
     from src.models.predict import predict_call
     with pytest.raises(ValueError, match="unknown red flags"):
         predict_call(**CALLS["central Manchester, two cars"], red_flags=["screaming"])
+
+
+def test_optional_facts_are_optional():
+    from src.models.predict import predict_call
+    from src.schema import OPTIONAL_FIELDS
+    call = CALLS["central Manchester, two cars"]
+    plain = predict_call(**call)
+    unknown = {**call["caller_facts"], **{f: "unknown" for f in OPTIONAL_FIELDS}}
+    assert predict_call(**{**call, "caller_facts": unknown}) == plain
+    assert all(plain["features"][f] == "unknown" for f in OPTIONAL_FIELDS)
+
+
+def test_optional_facts_change_the_risk():
+    from src.models.predict import predict_call
+    call = CALLS["M6 near Preston, caller unsure"]
+    plain = predict_call(**call)
+    worse = predict_call(**call, caller_facts={"n_casualties": "3+", "left_carriageway": "yes", "elderly_casualty": "yes"})
+    assert worse["p_ksi"] > plain["p_ksi"] and worse["p_fatal"] > plain["p_fatal"]
+
+
+def test_invalid_optional_fact_is_rejected():
+    from src.models.predict import predict_call
+    with pytest.raises(ValueError, match="n_casualties"):
+        predict_call(**CALLS["M6 near Preston, caller unsure"], caller_facts={"n_casualties": "7"})
+
+
+@pytest.mark.parametrize("name", list(CALLS))
+def test_facts_nobody_mentioned_are_not_reasons(name):
+    from src.models.predict import predict_call
+    assert all(t["value"] != "unknown" for t in predict_call(**CALLS[name])["top3"])

@@ -9,6 +9,15 @@ CALLER_FIELDS: dict[str, list[str]] = {
     "pedestrian_involved": ["yes", "no", UNKNOWN],
 }
 
+# Facts a caller with time to talk may add (models v2). Never required: not mentioned -> "unknown".
+OPTIONAL_FIELDS: dict[str, list[str]] = {
+    "n_casualties": ["1", "2", "3+", UNKNOWN],
+    "left_carriageway": ["yes", "no", UNKNOWN],
+    "hurt_in_car": ["yes", "no", UNKNOWN],
+    "elderly_casualty": ["yes", "no", UNKNOWN],
+}
+ALL_CALLER_FIELDS = {**CALLER_FIELDS, **OPTIONAL_FIELDS}
+
 ROAD_FIELDS = ["road_type", "speed_limit", "first_road_class", "urban_or_rural_area",
                "junction_detail"]
 TIME_FIELDS = ["hour", "day_of_week", "is_weekend", "month"]
@@ -18,6 +27,8 @@ SERVICE_FIELDS = ["police_force", "collision_injury_based"]
 
 AT_CALL_FEATURES = (list(CALLER_FIELDS) + ROAD_FIELDS + TIME_FIELDS
                     + CONDITION_FIELDS + SERVICE_FIELDS)
+
+SERVICE_FEATURES = AT_CALL_FEATURES + list(OPTIONAL_FIELDS)  # models v2, used by the service
 
 FULL_REPORT_EXTRA = ["vehicle_manoeuvre", "first_point_of_impact", "skidding_and_overturning",
                      "hit_object_in_carriageway", "hit_object_off_carriageway",
