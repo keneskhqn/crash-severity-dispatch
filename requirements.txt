@@ -21,3 +21,5 @@ jupyter>=1.0
 
 # Tests
 pytest>=8.0
+faster-whisper
+jiwer

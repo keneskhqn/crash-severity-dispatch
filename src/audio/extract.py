@@ -17,13 +17,14 @@ VEHICLE_NOUN = (
     r"(?:cars?|vans?|vehicles?|lorr(?:y|ies)|trucks?|hgvs?|buses|bus|coach(?:es)?|minibus(?:es)?|"
     r"motorbikes?|motorcycles?|mopeds?|scooters?|bikes?|bicycles?|cyclists?|taxis?|tractors?|jeeps?|suvs?|pickups?)"
 )
+VEHICLE_NOUN = VEHICLE_NOUN.replace("|bus|", "|bus(?! stop| lane| station)|")
 
 # field -> (yes pattern)
 FIELD_PATTERNS = {
     "has_motorcycle": r"\b(motor ?bikes?|motorcycles?|mopeds?|scooters?|bikers?|motor cycles?)\b",
     "has_bicycle": r"\b(bicycles?|push ?bikes?|pedal ?bikes?|cyclists?|cycling)\b",
     "has_hgv": r"\b(lorr(?:y|ies)|trucks?|hgvs?|articulated|artics?|tankers?)\b",
-    "has_bus": r"\b(buses|bus|coach(?:es)?|minibus(?:es)?)\b",
+    "has_bus": r"\b(buses|bus(?! stop| lane| station)|coach(?:es)?|minibus(?:es)?)\b",
     "pedestrian_involved": (
         r"\b(pedestrians?|on foot|someone walking|man walking|woman walking|knocked down|"
         r"hit a (?:man|woman|child|boy|girl|person|lady|kid)|ran over|run over)\b"
@@ -43,7 +44,7 @@ FLAG_PATTERNS = {
         (r"\bno breathing\b", False),
     ],
     "not_moving": [
-        (r"\b(?:not|isn't|aren't|isnt|no longer|won't|can't|cannot)\s+(?:\w+\s+)?(?:moving|move)\b", False),
+        (r"\b(?:not|isn't|aren't|isnt|no longer|won't|can't|cannot)\s+(?:\w+\s+){0,2}(?:moving|move)\b", False),
         (r"\b(lying still|motionless|lies still)\b", True),
     ],
     "bleeding": [
@@ -77,6 +78,8 @@ def _count_vehicles(t):
     """Return "1" / "2" / "3+" or None if no vehicle is mentioned."""
     if re.search(r"\b(three or more|more than two|several|multiple|many)\b", t):
         return "3+"
+    if re.search(r"\b(single|one|1)[- ](vehicle|car) (crash|collision|accident)\b", t):
+        return "1"
     total = 0
     pat = re.compile(
         r"\b(a|an|one|another|two|three|four|five|six|\d+)\s+(?:[a-z\-]+\s+){0,2}?(" + VEHICLE_NOUN + r")\b"
