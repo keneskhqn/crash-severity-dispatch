@@ -19,6 +19,8 @@ Open Government Licence.
 
 ## How it works
 
+![System architecture](reports/figures/architecture.png)
+
 ```
 call audio ──► Whisper ──► fact extraction ──► caller facts (vehicles, motorcycle, pedestrian, ...)
                                             ├──► optional facts (people hurt, left the road, ...)
