@@ -36,6 +36,10 @@
   .badge strong { font-size:2rem; line-height:1.1; }
   .High { background:var(--high); } .Medium { background:var(--medium); color:var(--ink); } .Low { background:var(--low); }
   .critical { background:#fff; color:var(--high); font-weight:700; padding:5px 12px; border-radius:4px; }
+  .record { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:10px; }
+  .record button { font:inherit; padding:8px 14px; border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:5px; cursor:pointer; }
+  .record button:disabled { opacity:.6; cursor:not-allowed; }
+  .record button.on { background:var(--high); border-color:var(--high); color:#fff; }
   .note { background:#f4f6f8; border-left:4px solid var(--accent); padding:9px 12px; margin:12px 0 0; font-size:.94rem; }
   .probs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; }
   .probs b { display:block; font-size:1.7rem; font-variant-numeric:tabular-nums; } .probs span { color:var(--soft); font-size:.9rem; }
@@ -68,6 +72,11 @@
       <h2>The call</h2>
       <label>What the caller says (English)<textarea id="transcript" maxlength="20000"></textarea></label>
       <label>or a recording, used instead of the text<input id="audio" type="file" accept="audio/*"></label>
+      <div class="record">
+        <button type="button" id="record">● Record with microphone</button>
+        <button type="button" id="remove" hidden>Remove recording</button>
+        <span class="muted" id="record-status" role="status"></span>
+      </div>
       <p class="note" id="stub" hidden></p>
     </div>
     <fieldset class="block"><legend>Red flags: any of them makes the call High and critical</legend><div class="flags" id="flags"></div></fieldset>
@@ -160,9 +169,47 @@ $("time").value = new Date().toLocaleString("sv-SE", {timeZone: "Europe/London"}
 fetch("/health").then(r => r.json()).then(h => {
   const missing = [];
   if (h.fact_extraction === "stub") missing.push("Facts are not read from the text yet: set them by hand below.");
-  if (h.speech_to_text !== "ready") { missing.push("Recordings are not supported yet."); $("audio").disabled = true; }
+  if (h.speech_to_text !== "ready") { missing.push("Recordings are not supported yet."); $("audio").disabled = $("record").disabled = true; }
   $("stub").textContent = missing.join(" "); show("stub", missing.length > 0);
 }).catch(() => {});
+
+// Microphone: the recording goes into the file field, then the form is sent as with any other file
+let recorder = null;
+const audioChanged = () => show("remove", $("audio").files.length > 0);
+$("audio").onchange = () => { $("record-status").textContent = ""; audioChanged(); };
+$("remove").onclick = () => { $("audio").value = ""; $("record-status").textContent = ""; audioChanged(); };
+$("record").onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  const button = $("record"), status = $("record-status");
+  if (!navigator.mediaDevices || !window.MediaRecorder) {
+    status.textContent = "The microphone works only on localhost or over HTTPS."; return;
+  }
+  button.disabled = $("go").disabled = true;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const parts = [], started = Date.now();
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => parts.push(e.data);
+    const clock = setInterval(() => { status.textContent = "Recording… " + Math.round((Date.now() - started) / 1000) + " s"; }, 500);
+    recorder.onstop = () => {
+      clearInterval(clock); stream.getTracks().forEach(t => t.stop());
+      const type = recorder.mimeType, files = new DataTransfer();
+      files.items.add(new File(parts, "microphone." + (type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm"), {type}));
+      recorder = null;
+      $("audio").files = files.files; audioChanged();
+      button.textContent = "● Record with microphone"; button.classList.remove("on");
+      status.textContent = "Recorded " + Math.round((Date.now() - started) / 1000) + " s"; $("go").disabled = false;
+      $("form").requestSubmit();
+    };
+    recorder.start();
+    button.textContent = "■ Stop and assess"; button.classList.add("on"); status.textContent = "Recording… 0 s";
+  } catch (error) {
+    recorder = null; $("go").disabled = false;
+    status.textContent = error.name === "NotAllowedError" ? "Microphone access was not allowed in the browser."
+                       : error.name === "NotFoundError" ? "No microphone was found." : "The microphone could not be started.";
+  }
+  button.disabled = false;
+};
 
 function send(call) {
   const file = $("audio").files[0], text = $("transcript").value.trim();
@@ -184,7 +231,7 @@ $("form").onsubmit = async event => {
   const call = {latitude: Number($("latitude").value), longitude: Number($("longitude").value), time: $("time").value || null,
                 caller_facts: Object.fromEntries(Object.keys(FACTS).map(f => [f, $(f).value])),
                 red_flags: [...document.querySelectorAll("#flags input:checked")].map(b => b.value)};
-  $("go").disabled = true; $("go").textContent = "Assessing…"; show("error", false);
+  $("go").disabled = $("record").disabled = true; $("go").textContent = "Assessing…"; show("error", false);
   try {
     const response = await send(call);
     const body = await response.json().catch(() => ({detail: "The server had an internal error."}));
@@ -194,7 +241,7 @@ $("form").onsubmit = async event => {
     show("result", false); show("empty", true);   // never leave an old priority next to a new call
     $("error").textContent = error instanceof TypeError ? "The server does not answer. Is it running?" : error.message;
     show("error", true);
-  } finally { $("go").disabled = false; $("go").textContent = "Assess the call"; }
+  } finally { $("go").disabled = false; $("record").disabled = $("audio").disabled; $("go").textContent = "Assess the call"; }
 };
 
 function render(r) {

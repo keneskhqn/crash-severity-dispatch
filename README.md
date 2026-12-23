@@ -128,7 +128,7 @@ src/
                  (time, darkness), witness facts (Experiment 1), optional facts
                  (extra_facts.py), weather from Open-Meteo (planned)
   models/        baselines, metrics, escalation rules (rules.py), prediction interface for the API (predict.py)
-  audio/         Whisper, fact extraction by keywords with negation handling, test calls (planned)
+  audio/         Whisper, fact extraction by keywords with negation handling, test calls
   api/           FastAPI service (main.py), demo page (static/index.html), link to the audio part (audio_bridge.py)
 tests/           year split, leakage, cleaning, road lookup, call features, rules, prediction, API
 ```
@@ -269,7 +269,20 @@ extraction, the severity models and the API all use this file, so field names mu
 
 
 ### Audio and fact extraction
-Rule-based extract_facts (keywords, number words, negation) on 50 hand-written call transcripts:
-field accuracy 1.000, red-flag recall 1.000, precision 1.000 (first version: 0.990 / 0.970).
+
+Rule-based `extract_facts` (keywords, number words, negation) reads the caller facts, the optional facts and the
+red flags from the text of the call. Only what the caller said is returned; the rest stays "unknown".
+
+| Calls (invented examples) | Facts found | Wrong facts | Red flags found | False red flags |
+|---|---|---|---|---|
+| 50 calls used to develop the rules | 81 of 81 | 0 | 33 of 33 | 0 |
+| 40 new calls, first rules | 54 of 97 | 3 | 11 of 21 | 1 |
+| **40 new calls, current rules** | **77 of 97** | **0** | **19 of 21** | **0** |
+
+The 40 new calls were written with an AI assistant before the rules were changed and scored once after that. The two missed red flags
+were fixed afterwards, so the last row is the result before that fix. The first rules did not read the optional
+facts at all. None of them are real emergency calls, so real calls will probably be harder.
+
 Whisper small on 8 own recordings: mean WER 0.106, facts from audio match typed text in 7 of 8 calls.
-Run: python -m src.audio.evaluate and python -m src.audio.evaluate_audio (MLflow: fact-extraction, audio-pipeline).
+
+Run: `python -m src.audio.evaluate` and `python -m src.audio.evaluate_audio` (MLflow: fact-extraction, audio-pipeline).
