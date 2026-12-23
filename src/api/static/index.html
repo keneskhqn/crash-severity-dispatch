@@ -13,8 +13,8 @@
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,"Segoe UI",sans-serif; }
   header { background:var(--ink); color:#fff; padding:14px 24px; display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; }
   h1 { font-size:1.2rem; margin:0; } header p { margin:0; color:#c3ced7; font-size:.92rem; }
-  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; grid-template-columns:1fr 1fr; gap:20px; align-items:start; }
-  @media (max-width:860px) { main { grid-template-columns:1fr; } }
+  main { max-width:1180px; margin:0 auto; padding:20px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:20px; align-items:start; }
+  @media (max-width:860px) { main { grid-template-columns:minmax(0,1fr); } }
   section { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:20px; }
   h2 { font-size:1rem; margin:0 0 10px; } .block + .block { margin-top:20px; }
   label, legend { font-size:.88rem; color:var(--soft); }
@@ -26,6 +26,7 @@
   .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
   .chips button { font:inherit; font-size:.88rem; padding:5px 11px; border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:5px; cursor:pointer; }
   .chips button:hover { background:#e5f1f6; }
+  .chips button[aria-pressed="true"] { background:var(--accent); color:#fff; }
   fieldset { border:0; padding:0; margin:0; } legend { padding:0; margin-bottom:6px; }
   .flags { display:grid; grid-template-columns:repeat(3,1fr); gap:6px 12px; }
   .flags label { color:var(--ink); font-size:.95rem; display:flex; gap:7px; align-items:center; }
@@ -36,10 +37,11 @@
   .badge strong { font-size:2rem; line-height:1.1; }
   .High { background:var(--high); } .Medium { background:var(--medium); color:var(--ink); } .Low { background:var(--low); }
   .critical { background:#fff; color:var(--high); font-weight:700; padding:5px 12px; border-radius:4px; }
-  .record { display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; margin-top:10px; }
-  .record button { font:inherit; padding:8px 14px; border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:5px; cursor:pointer; }
-  .record button:disabled { opacity:.6; cursor:not-allowed; }
-  .record button.on { background:var(--high); border-color:var(--high); color:#fff; }
+  #record { width:100%; padding:20px; font:inherit; font-size:1.15rem; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+  #record.on { background:var(--high); }
+  #record:disabled { opacity:.6; cursor:not-allowed; }
+  #record-status { margin:8px 0 0; min-height:1.45em; text-align:center; }
+  .said { font-size:1.05rem; margin:12px 0 0; }
   .note { background:#f4f6f8; border-left:4px solid var(--accent); padding:9px 12px; margin:12px 0 0; font-size:.94rem; }
   .probs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; }
   .probs b { display:block; font-size:1.7rem; font-variant-numeric:tabular-nums; } .probs span { color:var(--soft); font-size:.9rem; }
@@ -51,7 +53,7 @@
   details.more[open] > summary { margin-bottom:12px; }
   .main-reason { font-size:1.15rem; font-weight:600; margin:16px 0 0; }
   .ask { background:#fff6e0; border-left:4px solid var(--medium); padding:9px 12px; margin:12px 0 0; font-weight:600; }
-  #error { color:var(--high); margin:12px 0 0; } .muted { color:var(--soft); } blockquote { margin:0 0 8px; }
+  #error { color:var(--high); margin:12px 0 0; } .muted { color:var(--soft); }
 </style>
 </head>
 <body>
@@ -70,13 +72,13 @@
     </div>
     <div class="block">
       <h2>The call</h2>
-      <label>What the caller says (English)<textarea id="transcript" maxlength="20000"></textarea></label>
-      <label>or a recording, used instead of the text<input id="audio" type="file" accept="audio/*"></label>
-      <div class="record">
-        <button type="button" id="record">● Record with microphone</button>
-        <button type="button" id="remove" hidden>Remove recording</button>
-        <span class="muted" id="record-status" role="status"></span>
-      </div>
+      <button type="button" id="record">● Record the call</button>
+      <p class="muted" id="record-status" role="status"></p>
+      <details class="more" id="typed" style="margin-top:8px">
+        <summary>Type or upload instead</summary>
+        <label>What the caller says (English). After a recording, correct the words here and press “Assess the call”.<textarea id="transcript" maxlength="20000"></textarea></label>
+        <label>or an audio file<input id="audio" type="file" accept="audio/*"></label>
+      </details>
       <p class="note" id="stub" hidden></p>
     </div>
     <fieldset class="block"><legend>Red flags: any of them makes the call High and critical</legend><div class="flags" id="flags"></div></fieldset>
@@ -90,15 +92,16 @@
   </form>
 </section>
 <section aria-live="polite">
-  <p id="empty" class="muted">Choose a place, describe the call and press “Assess the call”. The priority appears here.</p>
+  <p id="empty" class="muted">Choose a place and record the call. The priority appears here.</p>
   <div id="result" hidden>
     <div class="badge" id="badge"><div>Priority<br><strong id="priority"></strong></div><span class="critical" id="critical">CRITICAL</span></div>
     <p class="main-reason" id="main-reason"></p>
+    <p class="said" id="said" hidden></p>
     <p class="ask" id="ask" hidden>Few details known, ask about the people hurt.</p>
     <details class="more">
       <summary>More details</summary>
       <div class="probs" style="margin-top:0"><div><b id="p_ksi"></b><span>someone killed or seriously injured</span></div><div><b id="p_fatal"></b><span>someone dies</span></div></div>
-      <div class="block" id="heard" style="margin-top:20px"><h2>What the system understood</h2><blockquote id="said"></blockquote><ul id="understood"></ul></div>
+      <div class="block" id="heard" style="margin-top:20px"><h2>What the system understood</h2><ul id="understood"></ul></div>
       <div class="block" style="margin-top:20px"><h2>Main reasons for the injury risk</h2><ul id="reasons"></ul></div>
       <div class="block"><h2>Road at this location</h2><p id="road" style="margin:0"></p></div>
     </details>
@@ -108,7 +111,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const PLACES = [["M6 near Preston", 53.7956, -2.6806], ["Central Manchester", 53.4808, -2.2426],
-                ["Central Liverpool", 53.4084, -2.9916], ["Central London", 51.5074, -0.1278]];
+                ["Snake Pass (rural A57)", 53.4328, -1.8737], ["Central London", 51.5074, -0.1278]];
 const FACTS = {n_vehicles: "Vehicles", has_motorcycle: "Motorcycle", has_bicycle: "Bicycle", has_hgv: "Lorry (HGV)",
                has_bus: "Bus or coach", pedestrian_involved: "Pedestrian",
                // optional facts of models v2
@@ -149,9 +152,15 @@ const percent = p => (100 * p).toFixed(1) + "%";
 // Build the form
 for (const [name, lat, lon] of PLACES) {
   const b = element("button", name); b.type = "button";
-  b.onclick = () => { $("latitude").value = lat; $("longitude").value = lon; };
+  b.onclick = () => { $("latitude").value = lat; $("longitude").value = lon; markPlace(); };
   $("places").append(b);
 }
+function markPlace() {
+  PLACES.forEach(([, lat, lon], i) => $("places").children[i].setAttribute("aria-pressed",
+    $("latitude").value !== "" && Number($("latitude").value) === lat && Number($("longitude").value) === lon));
+}
+$("latitude").oninput = $("longitude").oninput = markPlace;
+markPlace();
 for (const [field, name] of Object.entries(FACTS)) {
   const label = element("label", name), select = element("select", "");
   select.id = field;
@@ -163,24 +172,25 @@ for (const [flag, name] of Object.entries(FLAGS)) {
   const label = element("label", ""), box = element("input", "");
   box.type = "checkbox"; box.value = flag; label.append(box, name); $("flags").append(label);
 }
-$("places").firstChild.click();
 $("time").value = new Date().toLocaleString("sv-SE", {timeZone: "Europe/London"}).slice(0, 16).replace(" ", "T");
 
 fetch("/health").then(r => r.json()).then(h => {
   const missing = [];
   if (h.fact_extraction === "stub") missing.push("Facts are not read from the text yet: set them by hand below.");
-  if (h.speech_to_text !== "ready") { missing.push("Recordings are not supported yet."); $("audio").disabled = $("record").disabled = true; }
+  if (h.speech_to_text !== "ready") { missing.push("Recordings are not supported yet."); $("audio").disabled = $("record").disabled = true; $("typed").open = true; }
   $("stub").textContent = missing.join(" "); show("stub", missing.length > 0);
 }).catch(() => {});
 
-// Microphone: the recording goes into the file field, then the form is sent as with any other file
+// The text and the audio file are alternatives: choosing one clears the other
+$("transcript").oninput = () => { $("audio").value = ""; };
+$("audio").onchange = () => { if ($("audio").files.length) $("transcript").value = ""; };
+
+// Microphone: record, stop, and the call is assessed at once
 let recorder = null;
-const audioChanged = () => show("remove", $("audio").files.length > 0);
-$("audio").onchange = () => { $("record-status").textContent = ""; audioChanged(); };
-$("remove").onclick = () => { $("audio").value = ""; $("record-status").textContent = ""; audioChanged(); };
 $("record").onclick = async () => {
   if (recorder) { recorder.stop(); return; }
   const button = $("record"), status = $("record-status");
+  if (!$("form").checkValidity()) { status.textContent = "Choose a place first."; return; }
   if (!navigator.mediaDevices || !window.MediaRecorder) {
     status.textContent = "The microphone works only on localhost or over HTTPS."; return;
   }
@@ -193,13 +203,11 @@ $("record").onclick = async () => {
     const clock = setInterval(() => { status.textContent = "Recording… " + Math.round((Date.now() - started) / 1000) + " s"; }, 500);
     recorder.onstop = () => {
       clearInterval(clock); stream.getTracks().forEach(t => t.stop());
-      const type = recorder.mimeType, files = new DataTransfer();
-      files.items.add(new File(parts, "microphone." + (type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm"), {type}));
+      const type = recorder.mimeType;
       recorder = null;
-      $("audio").files = files.files; audioChanged();
-      button.textContent = "● Record with microphone"; button.classList.remove("on");
-      status.textContent = "Recorded " + Math.round((Date.now() - started) / 1000) + " s"; $("go").disabled = false;
-      $("form").requestSubmit();
+      button.textContent = "● Record the call"; button.classList.remove("on"); status.textContent = "";
+      $("transcript").value = $("audio").value = "";   // a new call: never mix it with the previous one
+      assess(new File(parts, "microphone." + (type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm"), {type}));
     };
     recorder.start();
     button.textContent = "■ Stop and assess"; button.classList.add("on"); status.textContent = "Recording… 0 s";
@@ -211,8 +219,8 @@ $("record").onclick = async () => {
   button.disabled = false;
 };
 
-function send(call) {
-  const file = $("audio").files[0], text = $("transcript").value.trim();
+function send(call, file) {
+  const text = $("transcript").value.trim();
   if (file) {
     const form = new FormData();
     form.append("audio", file);
@@ -226,23 +234,28 @@ function send(call) {
   return text ? fetch("/predict/text", json({...call, transcript: text})) : fetch("/predict", json(call));
 }
 
-$("form").onsubmit = async event => {
-  event.preventDefault();
+$("form").onsubmit = event => { event.preventDefault(); $("record-status").textContent = ""; assess($("audio").files[0]); };
+
+async function assess(file) {
   const call = {latitude: Number($("latitude").value), longitude: Number($("longitude").value), time: $("time").value || null,
                 caller_facts: Object.fromEntries(Object.keys(FACTS).map(f => [f, $(f).value])),
                 red_flags: [...document.querySelectorAll("#flags input:checked")].map(b => b.value)};
   $("go").disabled = $("record").disabled = true; $("go").textContent = "Assessing…"; show("error", false);
   try {
-    const response = await send(call);
+    const response = await send(call, file);
     const body = await response.json().catch(() => ({detail: "The server had an internal error."}));
     if (!response.ok) throw new Error(Array.isArray(body.detail) ? body.detail.map(d => d.loc.at(-1) + ": " + d.msg).join("; ") : body.detail);
     render(body);
+    if (file) {   // the dispatcher can correct what was heard and assess the corrected text
+      $("transcript").value = body.transcript; $("audio").value = ""; $("typed").open = true;
+      $("record-status").textContent = "Heard something wrong? Correct the text below and press “Assess the call”.";
+    }
   } catch (error) {
     show("result", false); show("empty", true);   // never leave an old priority next to a new call
     $("error").textContent = error instanceof TypeError ? "The server does not answer. Is it running?" : error.message;
     show("error", true);
   } finally { $("go").disabled = false; $("record").disabled = $("audio").disabled; $("go").textContent = "Assess the call"; }
-};
+}
 
 function render(r) {
   show("empty", false); show("result", true);
@@ -260,9 +273,9 @@ function render(r) {
   show("ask", r.priority === "Low" && known <= 1 && !r.red_flags.length);
   $("p_ksi").textContent = percent(r.p_ksi); $("p_fatal").textContent = percent(r.p_fatal);
 
-  show("heard", r.transcript !== undefined);
+  show("heard", r.transcript !== undefined); show("said", r.transcript !== undefined);
+  $("said").textContent = "The call: “" + r.transcript + "”";
   if (r.transcript !== undefined) {
-    $("said").textContent = "“" + r.transcript + "”";
     const found = r.extracted, quote = k => found.evidence?.[k] ? "“" + found.evidence[k] + "”" : "";
     const items = [...Object.entries(found.caller_facts).map(([k, v]) => [inWords(k, v), quote(k)]),
                    ...found.red_flags.map(f => ["Red flag: " + FLAGS[f].toLowerCase(), quote(f)])];
