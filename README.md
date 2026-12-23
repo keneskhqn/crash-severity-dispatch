@@ -115,7 +115,8 @@ data/            raw/ processed/ audio/                    (not tracked by git)
 notebooks/       01 EDA · 02 baselines · 03 CatBoost · 04 calibration and priority bands
                  05 road lookup (Experiment 2) · 06 at call vs full report (Experiment 1)
                  07 final test on 2025 · 08 death-risk model and critical flag
-                 10 models v2 with optional facts · 11 v2 calibration and test 2025
+                 09 fact extraction from the call text · 10 models v2 with optional facts
+                 11 v2 calibration and test 2025
 models/          trained models, calibration and the road lookup table used by the service
 reports/figures/ figures for the report
 docs/            architecture figure
@@ -126,7 +127,7 @@ src/
   data/          download, three tables joined into one row per collision (make_dataset.py)
   features/      cleaning, year split, hiding caller facts, road lookup, call-time features
                  (time, darkness), witness facts (Experiment 1), optional facts
-                 (extra_facts.py), weather from Open-Meteo (planned)
+                 (extra_facts.py)
   models/        baselines, metrics, escalation rules (rules.py), prediction interface for the API (predict.py)
   audio/         Whisper, fact extraction by keywords with negation handling, test calls
   api/           FastAPI service (main.py), demo page (static/index.html), link to the audio part (audio_bridge.py)
@@ -159,6 +160,9 @@ uvicorn src.api.main:app
 
 Open `http://localhost:8000` for the demo page or `http://localhost:8000/docs` for the API. The models are loaded
 at startup (up to 30 seconds); the service answers only after that.
+
+The demo page keeps a list of open calls, the most urgent first (critical, High, Medium, Low; at the same level the
+longest wait first). The list lives only in the browser tab. The system ranks the calls; it does not choose an ambulance.
 
 | Endpoint | Input | Output |
 | --- | --- | --- |
@@ -197,7 +201,8 @@ To run the tests inside the container: `docker build --target test -t crash-test
 
    04 needs the lookup-trained model from 05; 07 uses the frozen models and runs the final test; 08 trains the
    death-risk model and tests it on 2025. 10 trains the v2 models, 11 calibrates and tests them. 03, 05, 08 and 10 train models and overwrite the files in `models/`
-   (03 takes about 30 minutes because of the Optuna search).
+   (03 takes about 30 minutes because of the Optuna search). 09 scores the fact extraction rules; it needs no data
+   or models and can be run at any time.
 
 3. Tests and experiment runs:
 

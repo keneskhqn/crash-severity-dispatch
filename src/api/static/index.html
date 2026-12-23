@@ -38,9 +38,19 @@
   .High { background:var(--high); } .Medium { background:var(--medium); color:var(--ink); } .Low { background:var(--low); }
   .critical { background:#fff; color:var(--high); font-weight:700; padding:5px 12px; border-radius:4px; }
   #record { width:100%; padding:20px; font:inherit; font-size:1.15rem; font-weight:600; color:#fff; background:var(--accent); border:0; border-radius:8px; cursor:pointer; }
+  #new-call { width:100%; padding:20px; font:inherit; font-size:1.15rem; font-weight:600; color:var(--accent); background:#fff; border:2px solid var(--accent); border-radius:8px; cursor:pointer; }
+  #new-call:disabled { opacity:.6; cursor:wait; }
   #record.on { background:var(--high); }
   #record:disabled { opacity:.6; cursor:not-allowed; }
   #record-status { margin:8px 0 0; min-height:1.45em; text-align:center; }
+  .side { display:grid; grid-template-columns:minmax(0,1fr); gap:20px; }
+  #calls li { align-items:center; border-left:4px solid transparent; padding-left:8px; }
+  #calls li.current { border-left-color:var(--accent); background:#f4f6f8; }
+  #calls .level { flex:0 0 84px; text-align:center; font-size:.85rem; font-weight:700; color:#fff; padding:4px 0; border-radius:4px; }
+  #calls .level.Medium { color:var(--ink); } #calls .level.CRITICAL { background:#6d120c; }
+  #calls .open { flex:1; min-width:0; text-align:left; font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+  #calls .open span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.92rem; }
+  #calls .sent, #sent button { font:inherit; font-size:.88rem; padding:5px 11px; border:1px solid var(--accent); color:var(--accent); background:#fff; border-radius:5px; cursor:pointer; }
   .said { font-size:1.05rem; margin:12px 0 0; }
   .note { background:#f4f6f8; border-left:4px solid var(--accent); padding:9px 12px; margin:12px 0 0; font-size:.94rem; }
   .probs { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:18px; }
@@ -73,10 +83,11 @@
     <div class="block">
       <h2>The call</h2>
       <button type="button" id="record">● Record the call</button>
+      <button type="button" id="new-call" hidden>+ New call</button>
       <p class="muted" id="record-status" role="status"></p>
       <details class="more" id="typed" style="margin-top:8px">
         <summary>Type or upload instead</summary>
-        <label>What the caller says (English). After a recording, correct the words here and press “Assess the call”.<textarea id="transcript" maxlength="20000"></textarea></label>
+        <label>What the caller says (English). After a recording, correct the words here and press “Update this call”.<textarea id="transcript" maxlength="20000"></textarea></label>
         <label>or an audio file<input id="audio" type="file" accept="audio/*"></label>
       </details>
       <p class="note" id="stub" hidden></p>
@@ -91,6 +102,7 @@
     <p id="error" role="alert" hidden></p>
   </form>
 </section>
+<div class="side">
 <section aria-live="polite">
   <p id="empty" class="muted">Choose a place and record the call. The priority appears here.</p>
   <div id="result" hidden>
@@ -107,6 +119,14 @@
     </details>
   </div>
 </section>
+<section>
+  <h2>Open calls</h2>
+  <p class="muted" style="margin:0 0 8px;font-size:.9rem">Most urgent first; at the same level, the longest wait first. The dispatcher decides. Press “Sent” when an ambulance is on its way.</p>
+  <ul id="calls"></ul>
+  <p class="muted" id="no-calls" style="margin:0">No open calls.</p>
+  <div id="sent" style="margin-top:20px" hidden><h2>Ambulance sent</h2><ul id="sent-calls" class="muted"></ul></div>
+</section>
+</div>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -172,7 +192,8 @@ for (const [flag, name] of Object.entries(FLAGS)) {
   const label = element("label", ""), box = element("input", "");
   box.type = "checkbox"; box.value = flag; label.append(box, name); $("flags").append(label);
 }
-$("time").value = new Date().toLocaleString("sv-SE", {timeZone: "Europe/London"}).slice(0, 16).replace(" ", "T");
+const setTimeToNow = () => { $("time").value = new Date().toLocaleString("sv-SE", {timeZone: "Europe/London"}).slice(0, 16).replace(" ", "T"); };
+setTimeToNow();
 
 fetch("/health").then(r => r.json()).then(h => {
   const missing = [];
@@ -209,7 +230,7 @@ $("record").onclick = async () => {
       $("transcript").value = $("audio").value = "";   // a new call: never mix it with the previous one
       assess(new File(parts, "microphone." + (type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm"), {type}));
     };
-    recorder.start();
+    recorder.start(); $("calls").inert = $("sent").inert = true;
     button.textContent = "■ Stop and assess"; button.classList.add("on"); status.textContent = "Recording… 0 s";
   } catch (error) {
     recorder = null; $("go").disabled = false;
@@ -236,11 +257,13 @@ function send(call, file) {
 
 $("form").onsubmit = event => { event.preventDefault(); $("record-status").textContent = ""; assess($("audio").files[0]); };
 
-async function assess(file) {
-  const call = {latitude: Number($("latitude").value), longitude: Number($("longitude").value), time: $("time").value || null,
+const readForm = () => ({latitude: Number($("latitude").value), longitude: Number($("longitude").value), time: $("time").value || null,
                 caller_facts: Object.fromEntries(Object.keys(FACTS).map(f => [f, $(f).value])),
-                red_flags: [...document.querySelectorAll("#flags input:checked")].map(b => b.value)};
-  $("go").disabled = $("record").disabled = true; $("go").textContent = "Assessing…"; show("error", false);
+                red_flags: [...document.querySelectorAll("#flags input:checked")].map(b => b.value)});
+
+async function assess(file) {
+  const call = readForm(), text = $("transcript").value;
+  $("go").disabled = $("record").disabled = $("new-call").disabled = $("calls").inert = $("sent").inert = true; $("go").textContent = "Assessing…"; show("error", false);
   try {
     const response = await send(call, file);
     const body = await response.json().catch(() => ({detail: "The server had an internal error."}));
@@ -248,14 +271,81 @@ async function assess(file) {
     render(body);
     if (file) {   // the dispatcher can correct what was heard and assess the corrected text
       $("transcript").value = body.transcript; $("audio").value = ""; $("typed").open = true;
-      $("record-status").textContent = "Heard something wrong? Correct the text below and press “Assess the call”.";
+      $("record-status").textContent = "Heard something wrong? Correct the text below and press “Update this call”.";
     }
+    keepCall(body, call, file ? body.transcript : text);
   } catch (error) {
     show("result", false); show("empty", true);   // never leave an old priority next to a new call
     $("error").textContent = error instanceof TypeError ? "The server does not answer. Is it running?" : error.message;
     show("error", true);
-  } finally { $("go").disabled = false; $("record").disabled = $("audio").disabled; $("go").textContent = "Assess the call"; }
+  } finally { $("go").disabled = $("new-call").disabled = $("calls").inert = $("sent").inert = false; $("record").disabled = $("audio").disabled; showMode(); }
 }
+
+// Open calls, kept only in this browser tab. "current" is the call shown in the form: assessing again updates it
+let calls = [], sentCalls = [], current = null;
+const LEVELS = ["CRITICAL", "High", "Medium", "Low"];
+const levelOf = c => c.result.critical ? "CRITICAL" : c.result.priority;
+const byUrgency = (a, b) => LEVELS.indexOf(levelOf(a)) - LEVELS.indexOf(levelOf(b)) || a.since - b.since;
+
+function showMode() {
+  show("record", !current); show("new-call", !!current);
+  $("go").textContent = current ? "Update this call" : "Assess the call";
+}
+function keepCall(result, form, text) {
+  if (!current) calls.push(current = {since: Date.now()});
+  Object.assign(current, {result, form, text});
+  showCalls();
+}
+function fillForm(form, text) {
+  $("latitude").value = form?.latitude ?? ""; $("longitude").value = form?.longitude ?? ""; markPlace();
+  if (form) $("time").value = form.time ?? ""; else setTimeToNow();
+  $("transcript").value = text; $("audio").value = ""; $("record-status").textContent = ""; show("error", false);
+  for (const f of Object.keys(FACTS)) $(f).value = form?.caller_facts[f] ?? "unknown";
+  for (const box of document.querySelectorAll("#flags input")) box.checked = form?.red_flags.includes(box.value) ?? false;
+}
+function openCall(call) {   // null: an empty form for a new call
+  current = call; fillForm(call?.form, call?.text ?? "");
+  $("typed").open = !!call || $("audio").disabled;
+  if (call) render(call.result); else { show("result", false); show("empty", true); }
+  showMode(); showCalls();
+}
+$("new-call").onclick = () => openCall(null);
+
+function summary(c) {
+  const r = c.result, facts = Object.keys(FACTS).filter(f => r.features[f] === "yes").map(f => FACTS[f].toLowerCase());
+  const place = PLACES.find(([, lat, lon]) => lat === c.form.latitude && lon === c.form.longitude);
+  const n = r.features.n_vehicles, minutes = Math.floor((Date.now() - c.since) / 60000);
+  if (n !== "unknown") facts.push(n + (n === "1" ? " vehicle" : " vehicles"));
+  return {place: place ? place[0] : c.form.latitude + ", " + c.form.longitude, wait: minutes ? "waiting " + minutes + " min" : "just now",
+          why: r.red_flags.map(f => FLAGS[f].toLowerCase()).concat(facts).join(", ") || "few details known"};
+}
+function showCalls() {
+  calls.sort(byUrgency);
+  show("no-calls", !calls.length);
+  $("calls").replaceChildren(...calls.map(c => {
+    const li = element("li", "", c === current ? "current" : ""), {place, wait, why} = summary(c), level = levelOf(c);
+    const open = element("button", "", "open"), sent = element("button", "Sent", "sent");
+    open.type = sent.type = "button";
+    open.append(element("b", place), " · " + wait, element("span", why, "muted"));
+    open.onclick = () => openCall(c);
+    sent.onclick = () => {
+      calls = calls.filter(x => x !== c);
+      sentCalls.unshift(c); c.sentAt = new Date().toLocaleTimeString("en-GB", {timeZone: "Europe/London", hour: "2-digit", minute: "2-digit"});
+      if (c === current) openCall(null); else showCalls();
+    };
+    li.append(element("span", level, "level " + level), open, sent);
+    return li;
+  }));
+  show("sent", sentCalls.length > 0);
+  $("sent-calls").replaceChildren(...sentCalls.map(c => {   // newest first; "Undo" puts the call back with its old waiting time
+    const li = element("li", ""), {place, why} = summary(c), undo = element("button", "Undo");
+    undo.type = "button";
+    undo.onclick = () => { sentCalls = sentCalls.filter(x => x !== c); calls.push(c); showCalls(); };
+    li.append(element("span", c.sentAt + " · " + levelOf(c) + " · " + place + " · " + why), undo);
+    return li;
+  }));
+}
+setInterval(() => { if (!$("calls").contains(document.activeElement) && !$("sent").contains(document.activeElement)) showCalls(); }, 15000);   // waiting times
 
 function render(r) {
   show("empty", false); show("result", true);
